@@ -192,8 +192,8 @@ items:
 - id: ofbiz-conn-33
   source: mrp_event_identity
   target: inventory_item_identity
-  kinds: [several_join_keys]
-  several_join_keys: [product_identity, facility_identity]
+  kinds: [participants]
+  participants: [product_identity, facility_identity]
   question_needs: [[mrp_event_identity, product_identity, inventory_item_identity], [mrp_event_identity, facility_identity,
       inventory_item_identity]]
   note: Stock for an MRP event is the inventory of its product in its facility; both single-key paths
@@ -219,9 +219,78 @@ items:
 - id: ofbiz-conn-37
   source: mrp_event_identity
   target: product_facility_identity
-  kinds: [several_join_keys]
-  several_join_keys: [product_identity, facility_identity]
+  kinds: [participants]
+  participants: [product_identity, facility_identity]
   question_needs: [[mrp_event_identity, product_identity, product_facility_identity], [mrp_event_identity, facility_identity,
       product_facility_identity]]
   note: The facility settings for an MRP event's product (product_facility, keyed by product_id and
     facility_id) join on both keys; mrp_event has no product_facility definition.
+# ---- participant items ----------------------------------------------------------------------
+- id: ofbiz-conn-38
+  origin: 'questions.md #2'
+  source: order_item_identity
+  target: facility_identity
+  participants: [order_item_ship_grp_inv_res_identity, order_item_ship_group_identity]
+  kinds: [participants]
+  note: Order lines short of a reservation, located by the ship group's facility.
+- id: ofbiz-conn-39
+  origin: 'questions.md #3'
+  source: inventory_item_identity
+  target: inventory_item_detail_identity
+  participants: [product_identity, facility_identity]
+  kinds: [participants]
+- id: ofbiz-conn-40
+  origin: 'questions.md #5'
+  source: invoice_identity
+  target: product_identity
+  participants: [invoice_item_identity]
+  kinds: [participants]
+  note: Open invoice amounts broken down by invoice item product.
+- id: ofbiz-conn-41
+  origin: 'questions.md #6'
+  source: payment_identity
+  target: invoice_identity
+  participants: [payment_application_identity]
+  kinds: [participants]
+- id: ofbiz-conn-42
+  origin: 'questions.md #7'
+  source: acctg_trans_identity
+  target: gl_account_identity
+  participants: [acctg_trans_entry_identity]
+  kinds: [participants]
+- id: ofbiz-conn-43
+  origin: 'questions.md #7'
+  source: acctg_trans_identity
+  target: gl_account_identity
+  participants: [acctg_trans_entry_identity, invoice_identity, shipment_identity]
+  kinds: [participants]
+  note: Three participants; unposted transactions that name an invoice or a shipment.
+- id: ofbiz-conn-44
+  origin: 'questions.md #8'
+  source: work_effort_identity
+  target: product_identity
+  participants: [work_effort_good_standard_identity, facility_identity]
+  kinds: [participants]
+- id: ofbiz-conn-45
+  origin: 'questions.md #10'
+  source: shipment_identity
+  target: order_header_identity
+  participants: [shipment_item_identity, item_issuance_identity]
+  kinds: [participants]
+- id: ofbiz-conn-46
+  origin: 'questions.md #9'
+  source: mrp_run_log_identity
+  target: mrp_event_identity
+  max_steps: 1
+  max_edges: 2
+  participants: [product_identity]
+  kinds: [participants_none]
+  note: Expected none. No dataset holds mrp_run_log and mrp_event (ofbiz-conn-36), so no leg with
+    1-step halves and no tree of 2 edges joins them through product.
+- id: ofbiz-conn-47
+  source: payment_identity
+  target: product_identity
+  participants: [product_average_cost_identity]
+  kinds: [participant_hub_only]
+  note: product_average_cost is linked to product but reachable from payment only through a hub
+    entity, so every leg has a hub entity.

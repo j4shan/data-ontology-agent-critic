@@ -1,8 +1,9 @@
 # Connectivity reference answers
 
 For each item, a pair of logical entities and a step bound, the reference answer is the
-complete set of logical-entity paths that exist between them within the bound, with the
-datasets and columns each step can join on and the claims that follow from the catalog. The
+complete set of logical-entity paths, over three edge sets (`union`, `stated`, `inferred`), that exist between them within the bound, with the
+datasets and columns each step can join on and the claims that follow from the catalog. Items with participants also hold the minimal connected
+subgraphs and the legs through each participant. The
 answers are generated mechanically from each domain's catalog YAML
 (`resources/test_yamls/<domain>/yaml/`) and reviewed through the items that select them; no
 graph artifact or graph service response is used (functional PRD 3.2).
@@ -14,6 +15,7 @@ graph artifact or graph service response is used (functional PRD 3.2).
 | `resources/connectivity/README.md` | This file: reference rules, bound, item fields, coverage kinds. |
 | `resources/connectivity/tools/catalog_yaml.py` | Reads one domain's catalog YAML. |
 | `resources/connectivity/tools/catalog.py` | Derives links, pivots and paths from the catalog. |
+| `resources/connectivity/tools/edgesets.py` | Edge kinds, edge sets, paths per edge set, and the participant readings. |
 | `resources/connectivity/tools/generate.py` | Writes a domain's `reference/<item>.json` and `summary.json` from its `items.yaml`. |
 | `resources/connectivity/tools/validate.py` | Checks every reference file against the catalog YAML, independently of the generator. |
 | `resources/connectivity/tools/scan_gaps.py` | Lists catalog metadata gaps that limit what a reference can follow from. |
@@ -85,6 +87,78 @@ follow from the two definitions as the canonical graph model defines a relations
 definitions of one logical entity. The reference does not list junctions; their number is the
 product of the pivot counts, and they can be derived for any two pivots.
 
+## Edges, edge kinds and edge sets
+
+An edge is an unordered pair of logical entities. It has kind `inferred` when the two entities
+are linked (one dataset holds an entity definition of each; the link rule above), and kind
+`stated` when `00_entity_relationships.yaml` states a cross-entity relationship for the pair. An
+edge may have both kinds. In both domains every stated pair is also inferred (frappe-erp: 550
+stated of 5,656 inferred pairs; apache-ofbiz: 790 of 3,902); `summary.json` `edge_kinds` records
+the check, and `validate.py` prints it.
+
+Each reference is computed over three edge sets: `union` (stated and inferred edges), `stated`
+and `inferred`. The `inferred` paths are the top-level `paths`.
+
+- **Paths in an edge set.** The path rule above over the set's edges. A step realises through a
+  pivot (inferred edge) or through the stated relationship (stated edge). A stated step never
+  meets a neighbouring step on one record, so in `union` a path is collapsed as a restatement only
+  when it has no realisation without a same-record junction counting stated steps; `stated` paths
+  are never collapsed. Because stated pairs are all inferred, `union` and `inferred` have the same
+  edges and differ only where a stated step avoids a restatement.
+- **Edge record.** Every edge in a reference records `pair` (read in the direction of travel for
+  path edges; sorted for the `edges` index of the participant readings), `kinds`, and `stated`:
+  the stated `multiplicity`, `match_existence` and `descriptions` read from `pair[0]` to `pair[1]`,
+  or null.
+
+## Participant readings
+
+For an item with `participants`, the terminals are the source, the target and every participant.
+Self pairs are ignored. Two readings are computed per edge set:
+
+- **`connected`.** Every subgraph whose edges form a tree containing all terminals, whose leaves
+  are all terminals (no non-terminal leaf), with at most `max_edges` edges. `min_edges` is the
+  fewest edges such a tree has (the minimum Steiner size). `max_edges` is the item's, or
+  `min_edges + 1` capped at 6; with no tree within 6 edges it is 6. The complete set is stored in
+  the order (edge count, sorted edge list); when it has more than 5,000 subgraphs, `count` gives
+  the size, the first 5,000 are stored and `truncated` is true.
+- **`legs`.** For each participant P, every simple path source → ... → P → ... → target with no
+  repeated entity, where the source → P half does not contain the target, the P → target half
+  does not contain the source, and each half has at most `max_steps` steps. Legs are sorted by
+  step count, then entity IDs. `min_union_edges` is the fewest distinct edges in a union of one
+  leg per participant, with one such union in `min_union_example`; `min_union_exact` is false
+  when the search ran out of its 10-second budget before reaching its lower bound (the larger of
+  `min_edges` and the shortest leg of each participant). None did.
+- **Expected none.** When a participant has no leg, every participant's leg list is empty and
+  `empty_reason.legs` names the participants without a leg. When no tree exists within
+  `max_edges`, the subgraph list is empty and `empty_reason.connected` names the terminals not
+  within `max_edges` steps of the source and the participants with no tree even alone.
+- `participants_only_through_hubs` lists participants whose every leg has a hub entity that is
+  not a terminal. It never filters a reference.
+
+The readings use the edges alone: pivots and the same-record restatement rule apply to paths only.
+
+## File format
+
+`reference/<item>.json` keeps the top-level fields of the `inferred` path reference (`paths` with
+`steps` into `links`, the pivots, `restated_entity_paths`, ...) and adds `participants` (a list,
+empty for path items) and `edge_sets`:
+
+```text
+edge_sets: {union|stated|inferred: {
+  path_count, restated_entity_paths: [[entity, ...]],
+  paths: [{entities: [...], edges: [{pair: [a, b], kinds: [...], stated: {...}|null}]}],
+  # participant items only:
+  connected: {max_edges, min_edges, count, truncated, subgraphs: [{edges: [[a, b], ...]}]},
+  legs: {<participant>: [{entities: [...]}]}, leg_counts: {<participant>: n},
+  participants_only_through_hubs: [...],
+  min_union_edges, min_union_exact, min_union_example: [[a, b], ...],
+  empty_reason: {connected: str|null, legs: str|null},
+  edges: [{pair: [a, b], kinds, stated}]   # every edge used by a stored subgraph or leg
+}}
+```
+
+Pivots for the inferred edges of any path are in the top-level `links`.
+
 ## Bound
 
 `default_max_steps` is 2 in both domains. In `frappe-erp` every pair of logical entities is
@@ -103,7 +177,8 @@ The complete set is stored in full for every item, including the large ones.
 | `origin` | `questions.md #n`, or `invented` when absent. |
 | `kinds` | Coverage kinds the item was chosen for. The generator checks that each one is observed. |
 | `question_needs` | Paths a natural reading of the question needs. The generator checks that each one is in the complete set. |
-| `several_join_keys` | Logical entities the question joins on together. Each `[source, key, target]` path is in the complete set; the question needs all of them together. |
+| `participants` | Logical entities that must be in the connecting subgraph (1 to 3). Adds the `connected` and `legs` readings to every edge set. |
+| `max_edges` | Bound of the `connected` reading; when absent, the minimum tree size + 1, at most 6. |
 | `note` | Why the item was chosen. |
 
 `hub_entities` in `items.yaml` names widely shared logical entities. It is used only to tag
@@ -111,8 +186,8 @@ The complete set is stored in full for every item, including the large ones.
 
 ## Coverage kinds
 
-A kind is observed on an item when a path in its complete set shows it. Except for `hub_only`,
-`no_path` and `several_join_keys`, only paths with no hub entity between source and target are
+A kind is observed on an item when a path in its complete set shows it. Kinds are observed on the
+`inferred` edge set. Except for `hub_only`, `no_path` and the participant kinds, only paths with no hub entity between source and target are
 considered, so the hubs do not tag every item.
 
 | Kind | Observed when |
@@ -131,4 +206,6 @@ considered, so the hubs do not tag every item.
 | `stated_other_way` | A step's stated cross-entity relationship has a pivot with the mirrored multiplicity (the reference column runs the other way). |
 | `stated_differs` | A step's stated multiplicity matches no pivot, mirrored or not, such as a stated `many:many` whose bridges derive `1:many`. |
 | `no_path` | The complete set is empty. |
-| `several_join_keys` | Every `several_join_keys` entity has its `[source, key, target]` path in the complete set. |
+| `participants` | Both participant readings are non-empty. |
+| `participants_none` | A participant reading is empty within the bounds (expected none). |
+| `participant_hub_only` | A participant has legs and every leg has a hub entity that is not a terminal. |

@@ -1,6 +1,6 @@
 # Connectivity reference answers: frappe-erp
 
-32 items (16 from `questions.md`, 16 invented), 2,694 reference paths, 537 entity paths
+42 items (25 from `questions.md`, 17 invented), 2,910 reference paths (`inferred`), 556 entity paths
 collapsed as same-record restatements. Generated from the catalog YAML (`catalog_version` in `summary.json`); the catalog was not
 changed for these items.
 
@@ -25,7 +25,9 @@ catalog has an example.
 | `stated_other_way` | 2 | 2 |
 | `stated_differs` | 2 | 2 |
 | `no_path` | 3 | 2 |
-| `several_join_keys` | 2 | 2 |
+| `participants` | 10 | 2 |
+| `participants_none` | 1 | 1 |
+| `participant_hub_only` | 1 | 1 |
 
 `no_path` items use `max_steps: 1`: `user_identity` is on every dataset, so every pair has a path
 within 2 steps.
@@ -42,6 +44,53 @@ within 2 steps.
 
 Most 2-step paths run through `user_identity` (`owner`, `modified_by`) or `company_identity`.
 They exist under the rule; the large sets are stored in full.
+
+## Participant items and edge sets
+
+12 participant items. Every item has `union`, `stated` and `inferred` references; every stated pair is inferred (550 stated of 5656 inferred pairs), so `union` and `inferred` differ only where a stated step avoids a restatement.
+
+Connected: max edges / min edges / subgraphs (T = truncated at 5,000). Legs: per participant. Union: fewest distinct edges over one leg per participant.
+
+| Item | Participants | Set | Connected | Legs | Union | Empty |
+| --- | --- | --- | --- | --- | ---: | --- |
+| frappe-conn-08 | account, cost_center | union | 4 / 3 / 764 | 49, 49 | 3 |  |
+| frappe-conn-08 | account, cost_center | stated | 4 / 3 / 13 | 0, 0 | – | legs |
+| frappe-conn-08 | account, cost_center | inferred | 4 / 3 / 764 | 49, 49 | 3 |  |
+| frappe-conn-11 | item, warehouse | union | 4 / 3 / 625 | 36, 36 | 3 |  |
+| frappe-conn-11 | item, warehouse | stated | 4 / 3 / 132 | 1, 1 | 4 |  |
+| frappe-conn-11 | item, warehouse | inferred | 4 / 3 / 625 | 36, 36 | 3 |  |
+| frappe-conn-33 | customer | union | 3 / 2 / 401 | 4301 | 2 |  |
+| frappe-conn-33 | customer | stated | 6 / None / 0 | 0 | – | connected, legs |
+| frappe-conn-33 | customer | inferred | 3 / 2 / 401 | 4301 | 2 |  |
+| frappe-conn-34 | customer, company | union | 4 / 3 / 4,034 | 4301, 4995 | 3 |  |
+| frappe-conn-34 | customer, company | stated | 6 / None / 0 | 0, 0 | – | connected, legs |
+| frappe-conn-34 | customer, company | inferred | 4 / 3 / 4,034 | 4301, 4995 | 3 |  |
+| frappe-conn-35 | cost_center | union | 3 / 2 / 322 | 1137 | 2 |  |
+| frappe-conn-35 | cost_center | stated | 3 / 2 / 13 | 6 | 3 |  |
+| frappe-conn-35 | cost_center | inferred | 3 / 2 / 322 | 1137 | 2 |  |
+| frappe-conn-36 | item, warehouse | union | 4 / 3 / 1,552 | 641, 609 | 3 |  |
+| frappe-conn-36 | item, warehouse | stated | 6 / None / 0 | 0, 0 | – | connected, legs |
+| frappe-conn-36 | item, warehouse | inferred | 4 / 3 / 1,552 | 641, 609 | 3 |  |
+| frappe-conn-37 | item, company | union | 4 / 3 / 3,195 | 3102, 2250 | 3 |  |
+| frappe-conn-37 | item, company | stated | 5 / 4 / 164 | 0, 0 | – | legs |
+| frappe-conn-37 | item, company | inferred | 4 / 3 / 3,195 | 3102, 2250 | 3 |  |
+| frappe-conn-38 | employee, department | union | 4 / 3 / 1,167 | 93, 83 | 3 |  |
+| frappe-conn-38 | employee, department | stated | 5 / 4 / 3 | 0, 0 | – | legs |
+| frappe-conn-38 | employee, department | inferred | 4 / 3 / 1,167 | 93, 83 | 3 |  |
+| frappe-conn-39 | employee, company, designation | union | 5 / 4 / 18,137 T | 1165, 1237, 322 | 5 |  |
+| frappe-conn-39 | employee, company, designation | stated | 6 / None / 0 | 0, 0, 0 | – | connected, legs |
+| frappe-conn-39 | employee, company, designation | inferred | 5 / 4 / 18,137 T | 1165, 1237, 322 | 5 |  |
+| frappe-conn-40 | sales_invoice | union | 2 / None / 0 | 0 | – | connected, legs |
+| frappe-conn-40 | sales_invoice | stated | 2 / None / 0 | 0 | – | connected, legs |
+| frappe-conn-40 | sales_invoice | inferred | 2 / None / 0 | 0 | – | connected, legs |
+| frappe-conn-41 | gratuity_applicable_component | union | 4 / 3 / 755 | 1 | 3 |  |
+| frappe-conn-41 | gratuity_applicable_component | stated | 6 / None / 0 | 0 | – | connected, legs |
+| frappe-conn-41 | gratuity_applicable_component | inferred | 4 / 3 / 755 | 1 | 3 |  |
+| frappe-conn-42 | item | union | 3 / 2 / 449 | 5550 | 2 |  |
+| frappe-conn-42 | item | stated | 6 / None / 0 | 0 | – | connected, legs |
+| frappe-conn-42 | item | inferred | 3 / 2 / 449 | 5550 | 2 |  |
+
+Expected none: frappe-conn-40. Participant reachable only through a hub: frappe-conn-41.
 
 ## Catalog gaps
 

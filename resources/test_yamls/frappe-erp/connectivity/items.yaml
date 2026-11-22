@@ -7,7 +7,9 @@
 #   origin               questions.md section, or invented
 #   kinds                coverage kinds the item was chosen for; generate.py checks each one
 #   question_needs       entity paths the question needs (each is checked to be in the complete set)
-#   several_join_keys    logical entities the question joins on together; each [source, key, target] path is in the complete set
+#   participants         logical entities that must be in the connecting subgraph (1-3); adds the
+#                        connected and legs readings per edge set
+#   max_edges            connected-reading bound; minimum tree size + 1 (at most 6) when absent
 #   note                 why the item was chosen
 domain: frappe-erp
 default_max_steps: 2
@@ -69,8 +71,8 @@ items:
   origin: 'questions.md #5'
   source: budget_identity
   target: gl_entry_identity
-  kinds: [several_join_keys, two_step_junction_between_datasets]
-  several_join_keys: [account_identity, cost_center_identity]
+  kinds: [participants, two_step_junction_between_datasets]
+  participants: [account_identity, cost_center_identity]
   question_needs: [[budget_identity, account_identity, gl_entry_identity], [budget_identity, cost_center_identity,
       gl_entry_identity]]
   note: The question joins budget to gl_entry on account and cost_center together. Both single-key
@@ -91,8 +93,8 @@ items:
   origin: 'questions.md #6'
   source: bin_identity
   target: stock_ledger_entry_identity
-  kinds: [several_join_keys]
-  several_join_keys: [item_identity, warehouse_identity]
+  kinds: [participants]
+  participants: [item_identity, warehouse_identity]
   question_needs: [[bin_identity, item_identity, stock_ledger_entry_identity], [bin_identity, warehouse_identity,
       stock_ledger_entry_identity]]
 - id: frappe-conn-12
@@ -204,3 +206,76 @@ items:
   target: pos_invoice_reference_identity
   kinds: [stated_differs]
   note: Stated many:many; bridges derive 1:many.
+# ---- participant items ----------------------------------------------------------------------
+- id: frappe-conn-33
+  origin: 'questions.md #1'
+  source: sales_invoice_identity
+  target: customer_group_identity
+  participants: [customer_identity]
+  kinds: [participants]
+  note: The question reads customer_group on the customer, so customer must be in the connecting subgraph.
+- id: frappe-conn-34
+  origin: 'questions.md #1'
+  source: sales_invoice_identity
+  target: customer_group_identity
+  participants: [customer_identity, company_identity]
+  kinds: [participants]
+  note: Customer groups and companies together; company is a hub entity and a participant here.
+- id: frappe-conn-35
+  origin: 'questions.md #4'
+  source: gl_entry_identity
+  target: account_identity
+  participants: [cost_center_identity]
+  kinds: [participants]
+  note: Expense accounts and cost centers of ledger rows.
+- id: frappe-conn-36
+  origin: 'questions.md #6'
+  source: stock_ledger_entry_identity
+  target: item_group_identity
+  participants: [item_identity, warehouse_identity]
+  kinds: [participants]
+  note: Ledger rows per item and warehouse, grouped by the item's item_group.
+- id: frappe-conn-37
+  origin: 'questions.md #8'
+  source: work_order_identity
+  target: bom_identity
+  participants: [item_identity, company_identity]
+  kinds: [participants]
+  note: Production item and company of the work order next to its BOM.
+- id: frappe-conn-38
+  origin: 'questions.md #9'
+  source: attendance_identity
+  target: leave_application_identity
+  participants: [employee_identity, department_identity]
+  kinds: [participants]
+  note: Attendance and leave of one employee, grouped by department.
+- id: frappe-conn-39
+  origin: 'questions.md #10'
+  source: expense_claim_identity
+  target: department_identity
+  participants: [employee_identity, company_identity, designation_identity]
+  kinds: [participants]
+  note: Three participants; the question groups by company and by the employee's department.
+- id: frappe-conn-40
+  origin: 'questions.md #3'
+  source: payment_entry_identity
+  target: customer_identity
+  max_steps: 1
+  max_edges: 2
+  participants: [sales_invoice_identity]
+  kinds: [participants_none]
+  note: Expected none. payment_entry is linked to neither customer nor sales_invoice, so no leg has
+    1-step halves and no tree of 2 edges joins the three entities.
+- id: frappe-conn-41
+  source: customer_group_identity
+  target: salary_component_identity
+  participants: [gratuity_applicable_component_identity]
+  kinds: [participant_hub_only]
+  note: gratuity_applicable_component is linked to salary_component but reachable from customer_group
+    only through a hub entity (frappe-conn-23), so every leg has a hub entity.
+- id: frappe-conn-42
+  origin: 'questions.md #7'
+  source: batch_identity
+  target: item_group_identity
+  participants: [item_identity]
+  kinds: [participants]

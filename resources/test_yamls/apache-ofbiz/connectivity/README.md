@@ -1,6 +1,6 @@
 # Connectivity reference answers: apache-ofbiz
 
-37 items (18 from `questions.md`, 19 invented), 1,853 reference paths, 727 entity paths
+47 items (27 from `questions.md`, 20 invented), 2,061 reference paths (`inferred`), 755 entity paths
 collapsed as same-record restatements. Generated from the catalog YAML (`catalog_version` in `summary.json`) after the catalog fix
 below.
 
@@ -24,7 +24,9 @@ Items that declare a kind and observe it (`summary.json`). The minimum is 2 per 
 | `stated_other_way` | 2 | 2 |
 | `stated_differs` | 2 | 2 |
 | `no_path` | 3 | 2 |
-| `several_join_keys` | 2 | 2 |
+| `participants` | 10 | 2 |
+| `participants_none` | 1 | 1 |
+| `participant_hub_only` | 1 | 1 |
 
 `stated_other_way` has only 2 examples in the catalog (`gl_journal`–`party`,
 `party`–`payment_method`); both are used.
@@ -67,3 +69,50 @@ Found with `resources/connectivity/tools/scan_gaps.py --domain apache-ofbiz`.
 | `grain: unknown` | 67 datasets | `order.order_item_ship_group`, `accounting.fixed_asset` | None on the reference (the rule uses definitions, not grain). | Deliberate memory loss (`resources/test_yamls/apache-ofbiz/memory-loss.md`); originals in `forget-log.yaml`. |
 | Grain component with no logical entity | 37 datasets | `order.order_header` | As above. | Deliberate memory loss. |
 | Order line on inventory detail | 1 | `product.inventory_item_detail` has `order_id` and `order_item_seq_id` but no `order_item_identity` definition | No `inventory_item_detail` path through `order_item`. | Not confirmed against the entity model. |
+
+## Participant items and edge sets
+
+12 participant items. Every item has `union`, `stated` and `inferred` references; every stated pair is inferred (790 stated of 3902 inferred pairs), so `union` and `inferred` differ only where a stated step avoids a restatement.
+
+Connected: max edges / min edges / subgraphs (T = truncated at 5,000). Legs: per participant. Union: fewest distinct edges over one leg per participant.
+
+| Item | Participants | Set | Connected | Legs | Union | Empty |
+| --- | --- | --- | --- | --- | ---: | --- |
+| ofbiz-conn-33 | product, facility | union | 4 / 3 / 607 | 183, 107 | 3 |  |
+| ofbiz-conn-33 | product, facility | stated | 4 / 3 / 121 | 19, 17 | 3 |  |
+| ofbiz-conn-33 | product, facility | inferred | 4 / 3 / 607 | 183, 107 | 3 |  |
+| ofbiz-conn-37 | product, facility | union | 4 / 3 / 352 | 51, 51 | 3 |  |
+| ofbiz-conn-37 | product, facility | stated | 4 / 3 / 52 | 5, 5 | 3 |  |
+| ofbiz-conn-37 | product, facility | inferred | 4 / 3 / 352 | 51, 51 | 3 |  |
+| ofbiz-conn-38 | order_item_ship_grp_inv_res, order_item_ship_group | union | 4 / 3 / 692 | 150, 894 | 3 |  |
+| ofbiz-conn-38 | order_item_ship_grp_inv_res, order_item_ship_group | stated | 4 / 3 / 51 | 16, 27 | 3 |  |
+| ofbiz-conn-38 | order_item_ship_grp_inv_res, order_item_ship_group | inferred | 4 / 3 / 692 | 150, 894 | 3 |  |
+| ofbiz-conn-39 | product, facility | union | 4 / 3 / 338 | 135, 78 | 5 |  |
+| ofbiz-conn-39 | product, facility | stated | 4 / 3 / 84 | 9, 9 | 6 |  |
+| ofbiz-conn-39 | product, facility | inferred | 4 / 3 / 338 | 135, 78 | 5 |  |
+| ofbiz-conn-40 | invoice_item | union | 3 / 2 / 168 | 577 | 2 |  |
+| ofbiz-conn-40 | invoice_item | stated | 3 / 2 / 11 | 20 | 2 |  |
+| ofbiz-conn-40 | invoice_item | inferred | 3 / 2 / 168 | 577 | 2 |  |
+| ofbiz-conn-41 | payment_application | union | 3 / 2 / 71 | 21 | 2 |  |
+| ofbiz-conn-41 | payment_application | stated | 3 / 2 / 8 | 6 | 2 |  |
+| ofbiz-conn-41 | payment_application | inferred | 3 / 2 / 71 | 21 | 2 |  |
+| ofbiz-conn-42 | acctg_trans_entry | union | 3 / 2 / 90 | 145 | 2 |  |
+| ofbiz-conn-42 | acctg_trans_entry | stated | 3 / 2 / 7 | 8 | 2 |  |
+| ofbiz-conn-42 | acctg_trans_entry | inferred | 3 / 2 / 90 | 145 | 2 |  |
+| ofbiz-conn-43 | acctg_trans_entry, invoice, shipment | union | 5 / 4 / 2,797 | 145, 441, 350 | 5 |  |
+| ofbiz-conn-43 | acctg_trans_entry, invoice, shipment | stated | 5 / 4 / 32 | 0, 0, 0 | – | legs |
+| ofbiz-conn-43 | acctg_trans_entry, invoice, shipment | inferred | 5 / 4 / 2,797 | 145, 441, 350 | 5 |  |
+| ofbiz-conn-44 | work_effort_good_standard, facility | union | 4 / 3 / 731 | 7, 1985 | 4 |  |
+| ofbiz-conn-44 | work_effort_good_standard, facility | stated | 4 / 3 / 69 | 1, 43 | 4 |  |
+| ofbiz-conn-44 | work_effort_good_standard, facility | inferred | 4 / 3 / 731 | 7, 1985 | 4 |  |
+| ofbiz-conn-45 | shipment_item, item_issuance | union | 4 / 3 / 1,020 | 358, 292 | 3 |  |
+| ofbiz-conn-45 | shipment_item, item_issuance | stated | 4 / 3 / 105 | 21, 10 | 3 |  |
+| ofbiz-conn-45 | shipment_item, item_issuance | inferred | 4 / 3 / 1,020 | 358, 292 | 3 |  |
+| ofbiz-conn-46 | product | union | 2 / None / 0 | 0 | – | connected, legs |
+| ofbiz-conn-46 | product | stated | 2 / None / 0 | 0 | – | connected, legs |
+| ofbiz-conn-46 | product | inferred | 2 / None / 0 | 0 | – | connected, legs |
+| ofbiz-conn-47 | product_average_cost | union | 4 / 3 / 1,350 | 3 | 3 |  |
+| ofbiz-conn-47 | product_average_cost | stated | 4 / 3 / 46 | 2 | 3 |  |
+| ofbiz-conn-47 | product_average_cost | inferred | 4 / 3 / 1,350 | 3 | 3 |  |
+
+Expected none: ofbiz-conn-46. Participant reachable only through a hub: ofbiz-conn-47.
