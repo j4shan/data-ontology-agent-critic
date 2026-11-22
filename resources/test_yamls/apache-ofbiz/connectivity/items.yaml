@@ -1,0 +1,227 @@
+# Connectivity reference items for apache-ofbiz. Reference answers in reference/ are generated from these
+# items by resources/connectivity/tools/generate.py; do not edit them by hand. Field meanings: the frappe-erp items.yaml
+# header and resources/connectivity/README.md.
+domain: apache-ofbiz
+default_max_steps: 2
+# Logical entities on at least 6.5% of datasets. Used only to tag the "connection only through a
+# hub" kind; never a filter on a reference.
+hub_entities: [party_identity, status_item_identity, uom_identity, user_login_identity]
+items:
+# ---- from questions.md ----------------------------------------------------------------------
+- id: ofbiz-conn-01
+  origin: 'questions.md #1'
+  source: order_header_identity
+  target: order_type_identity
+  kinds: [one_step_link]
+  question_needs: [[order_header_identity, order_type_identity]]
+- id: ofbiz-conn-02
+  origin: 'questions.md #2'
+  source: order_item_identity
+  target: order_item_ship_grp_inv_res_identity
+  kinds: [one_step_link, composite_containment]
+  question_needs: [[order_item_identity, order_item_ship_grp_inv_res_identity]]
+- id: ofbiz-conn-03
+  origin: 'questions.md #2'
+  source: order_item_identity
+  target: facility_identity
+  kinds: [one_step_link, two_step_junction_between_datasets, composite_containment]
+  question_needs: [[order_item_identity, order_item_ship_group_identity, facility_identity]]
+  note: The 1-step bridge (accounting.fixed_asset) has another meaning; the question needs the ship group.
+- id: ofbiz-conn-04
+  origin: 'questions.md #3'
+  source: inventory_item_detail_identity
+  target: product_identity
+  kinds: [two_step_junction_between_datasets]
+  question_needs: [[inventory_item_detail_identity, inventory_item_identity, product_identity]]
+- id: ofbiz-conn-05
+  origin: 'questions.md #4'
+  source: inventory_item_identity
+  target: product_facility_identity
+  kinds: [one_step_link, composite_containment]
+  question_needs: [[inventory_item_identity, product_facility_identity]]
+- id: ofbiz-conn-06
+  origin: 'questions.md #5'
+  source: invoice_item_identity
+  target: invoice_identity
+  kinds: [one_step_link, composite_containment]
+  question_needs: [[invoice_item_identity, invoice_identity]]
+  note: invoice_item (invoice_id, invoice_item_seq_id) contains invoice (invoice_id).
+- id: ofbiz-conn-07
+  origin: 'questions.md #5'
+  source: invoice_item_identity
+  target: party_identity
+  kinds: [two_step_junction_between_datasets, role_columns]
+  question_needs: [[invoice_item_identity, invoice_identity, party_identity]]
+  note: invoice.party_id and invoice.party_id_from tie on claims.
+- id: ofbiz-conn-08
+  origin: 'questions.md #6'
+  source: payment_application_identity
+  target: payment_identity
+  kinds: [one_step_link, role_columns, stated_differs]
+  question_needs: [[payment_application_identity, payment_identity]]
+  note: payment_id and to_payment_id are two payment definitions on payment_application.
+- id: ofbiz-conn-09
+  origin: 'questions.md #7'
+  source: invoice_identity
+  target: gl_account_identity
+  kinds: [two_step_junction_between_datasets]
+  question_needs: [[invoice_identity, acctg_trans_identity, gl_account_identity]]
+- id: ofbiz-conn-10
+  origin: 'questions.md #7'
+  source: acctg_trans_entry_identity
+  target: invoice_identity
+  kinds: [two_step_junction_between_datasets, composite_containment]
+  question_needs: [[acctg_trans_entry_identity, acctg_trans_identity, invoice_identity]]
+- id: ofbiz-conn-11
+  origin: 'questions.md #8'
+  source: work_effort_identity
+  target: product_identity
+  kinds: [one_step_link]
+  question_needs: [[work_effort_identity, product_identity]]
+- id: ofbiz-conn-12
+  origin: 'questions.md #9'
+  source: mrp_run_log_identity
+  target: mrp_event_identity
+  kinds: [two_step_junction_between_datasets]
+  question_needs: [[mrp_run_log_identity, mrp_identity, mrp_event_identity]]
+  note: Needs the mrp_identity definitions added to the catalog on 2026-11-22; before that fix only
+    paths through facility, status_item and user_login existed.
+- id: ofbiz-conn-13
+  origin: 'questions.md #9'
+  source: mrp_event_identity
+  target: product_manufacturing_rule_identity
+  kinds: [two_step_junction_between_datasets, role_columns]
+  question_needs: [[mrp_event_identity, product_identity, product_manufacturing_rule_identity]]
+  note: product_manufacturing_rule has four product definitions (product_id, product_id_for, product_id_in,
+    product_id_in_subst).
+- id: ofbiz-conn-14
+  origin: 'questions.md #10'
+  source: shipment_item_identity
+  target: item_issuance_identity
+  kinds: [one_step_link, composite_containment]
+  question_needs: [[shipment_item_identity, item_issuance_identity]]
+- id: ofbiz-conn-15
+  origin: 'questions.md #10'
+  source: shipment_item_identity
+  target: party_identity
+  kinds: [two_step_junction_between_datasets, role_columns]
+  question_needs: [[shipment_item_identity, shipment_identity, party_identity]]
+- id: ofbiz-conn-16
+  origin: 'questions.md #10'
+  source: item_issuance_identity
+  target: facility_identity
+  kinds: [one_step_link, two_step_junction_between_datasets]
+  question_needs: [[item_issuance_identity, shipment_identity, facility_identity]]
+# ---- invented -------------------------------------------------------------------------------
+- id: ofbiz-conn-17
+  source: payment_identity
+  target: payment_identity
+  max_steps: 1
+  kinds: [self_relationship]
+  note: payment_application.payment_id and to_payment_id.
+- id: ofbiz-conn-18
+  source: product_identity
+  target: product_identity
+  max_steps: 1
+  kinds: [self_relationship, role_columns]
+- id: ofbiz-conn-19
+  source: eft_account_identity
+  target: payment_method_identity
+  kinds: [one_step_link, one_to_one]
+  note: One column (payment_method_id) is defined as two logical entities.
+- id: ofbiz-conn-20
+  source: audio_data_resource_identity
+  target: data_resource_identity
+  kinds: [one_step_link, one_to_one]
+- id: ofbiz-conn-21
+  source: gl_account_category_identity
+  target: gl_account_identity
+  kinds: [one_step_link, many_many_link_dataset]
+- id: ofbiz-conn-22
+  source: work_effort_identity
+  target: invoice_identity
+  kinds: [one_step_link, many_many_link_dataset]
+  note: work_effort_billing links work efforts and invoices.
+- id: ofbiz-conn-23
+  source: shipment_identity
+  target: person_identity
+  kinds: [one_step_link, role_columns]
+  note: shipment.party_id_to is defined as party, party_group and person.
+- id: ofbiz-conn-24
+  source: priority_type_identity
+  target: fin_account_type_identity
+  kinds: [hub_only]
+- id: ofbiz-conn-25
+  source: product_role_identity
+  target: variance_reason_identity
+  kinds: [hub_only]
+- id: ofbiz-conn-26
+  source: gl_journal_identity
+  target: party_identity
+  kinds: [stated_realised, stated_other_way]
+- id: ofbiz-conn-27
+  source: party_identity
+  target: payment_method_identity
+  kinds: [stated_realised, stated_other_way]
+- id: ofbiz-conn-28
+  source: facility_identity
+  target: inventory_transfer_identity
+  kinds: [stated_differs, role_columns]
+  note: Stated many:many; bridges derive 1:many. inventory_transfer has facility_id and facility_id_to.
+- id: ofbiz-conn-29
+  source: contact_mech_type_purpose_identity
+  target: fixed_asset_std_cost_type_identity
+  max_steps: 3
+  kinds: [no_path]
+- id: ofbiz-conn-30
+  source: uom_conversion_identity
+  target: budget_attribute_identity
+  max_steps: 3
+  kinds: [no_path]
+- id: ofbiz-conn-31
+  source: order_item_identity
+  target: facility_identity
+  max_steps: 3
+  kinds: [three_plus_steps, same_record_restatement]
+  note: The same pair as ofbiz-conn-03 with a 3-step bound.
+- id: ofbiz-conn-32
+  source: invoice_identity
+  target: payment_identity
+  max_steps: 3
+  kinds: [three_plus_steps, same_record_restatement]
+- id: ofbiz-conn-33
+  source: mrp_event_identity
+  target: inventory_item_identity
+  kinds: [several_join_keys]
+  several_join_keys: [product_identity, facility_identity]
+  question_needs: [[mrp_event_identity, product_identity, inventory_item_identity], [mrp_event_identity, facility_identity,
+      inventory_item_identity]]
+  note: Stock for an MRP event is the inventory of its product in its facility; both single-key paths
+    are in the complete set and neither alone is the join.
+- id: ofbiz-conn-34
+  source: order_item_ship_grp_inv_res_identity
+  target: facility_identity
+  kinds: [two_step_junction_between_datasets]
+  origin: 'questions.md #2'
+  question_needs: [[order_item_ship_grp_inv_res_identity, order_item_ship_group_identity, facility_identity]]
+- id: ofbiz-conn-35
+  source: shipment_receipt_identity
+  target: shipment_identity
+  origin: 'questions.md #10'
+  kinds: [one_step_link]
+  question_needs: [[shipment_receipt_identity, shipment_identity]]
+- id: ofbiz-conn-36
+  source: mrp_run_log_identity
+  target: mrp_event_identity
+  max_steps: 1
+  kinds: [no_path]
+  note: No dataset holds both; within one step the result is empty.
+- id: ofbiz-conn-37
+  source: mrp_event_identity
+  target: product_facility_identity
+  kinds: [several_join_keys]
+  several_join_keys: [product_identity, facility_identity]
+  question_needs: [[mrp_event_identity, product_identity, product_facility_identity], [mrp_event_identity, facility_identity,
+      product_facility_identity]]
+  note: The facility settings for an MRP event's product (product_facility, keyed by product_id and
+    facility_id) join on both keys; mrp_event has no product_facility definition.

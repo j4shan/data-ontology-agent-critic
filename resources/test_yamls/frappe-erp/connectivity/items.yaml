@@ -1,0 +1,206 @@
+# Connectivity reference items for frappe-erp. Reference answers in reference/ are generated from these
+# items by resources/connectivity/tools/generate.py; do not edit them by hand.
+#
+# Fields per item:
+#   source, target       logical entity IDs (path endpoints)
+#   max_steps            bound; default_max_steps when absent
+#   origin               questions.md section, or invented
+#   kinds                coverage kinds the item was chosen for; generate.py checks each one
+#   question_needs       entity paths the question needs (each is checked to be in the complete set)
+#   several_join_keys    logical entities the question joins on together; each [source, key, target] path is in the complete set
+#   note                 why the item was chosen
+domain: frappe-erp
+default_max_steps: 2
+# Logical entities on at least 30% of datasets (user_identity on all 653, company_identity on 197).
+# Used only to tag the "connection only through a hub" kind; never a filter on a reference.
+hub_entities: [user_identity, company_identity]
+items:
+# ---- from questions.md ----------------------------------------------------------------------
+- id: frappe-conn-01
+  origin: 'questions.md #1'
+  source: sales_invoice_identity
+  target: customer_group_identity
+  kinds: [one_step_link, two_step_junction_between_datasets, same_record_restatement]
+  question_needs: [[sales_invoice_identity, customer_identity, customer_group_identity]]
+  note: The question reads customer_group on selling.customer; sales_invoice also copies customer_group,
+    so sales_invoice -> customer -> customer_group on sales_invoice records alone restates the 1-step path.
+- id: frappe-conn-02
+  origin: 'questions.md #1'
+  source: sales_invoice_identity
+  target: company_identity
+  kinds: [one_step_link, role_columns]
+  question_needs: [[sales_invoice_identity, company_identity]]
+  note: Two company definitions on sales_invoice (company, represents_company) tie on claims.
+- id: frappe-conn-03
+  origin: 'questions.md #2'
+  source: purchase_invoice_identity
+  target: supplier_identity
+  kinds: [one_step_link, stated_realised]
+  question_needs: [[purchase_invoice_identity, supplier_identity]]
+- id: frappe-conn-04
+  origin: 'questions.md #3'
+  source: payment_entry_identity
+  target: customer_identity
+  kinds: [two_step_junction_between_datasets]
+  note: payment_entry.party is a polymorphic reference with no entity definition, so the question's
+    join has no path. Every path in the complete set runs through a shared attribute entity
+    (company, currency, project, cost_center, ...); all of them are existing paths.
+- id: frappe-conn-05
+  origin: 'questions.md #3'
+  source: payment_entry_identity
+  target: customer_identity
+  max_steps: 1
+  kinds: [no_path]
+  note: No dataset holds both entities; within one step the complete set is empty.
+- id: frappe-conn-06
+  origin: 'questions.md #3'
+  source: payment_entry_identity
+  target: sales_invoice_identity
+  kinds: [two_step_junction_between_datasets]
+  note: payment_entry_reference.reference_name is polymorphic and undefined; the question's join has
+    no path. Paths exist through shared attribute entities.
+- id: frappe-conn-07
+  origin: 'questions.md #4'
+  source: gl_entry_identity
+  target: account_identity
+  kinds: [one_step_link, role_columns]
+  question_needs: [[gl_entry_identity, account_identity]]
+- id: frappe-conn-08
+  origin: 'questions.md #5'
+  source: budget_identity
+  target: gl_entry_identity
+  kinds: [several_join_keys, two_step_junction_between_datasets]
+  several_join_keys: [account_identity, cost_center_identity]
+  question_needs: [[budget_identity, account_identity, gl_entry_identity], [budget_identity, cost_center_identity,
+      gl_entry_identity]]
+  note: The question joins budget to gl_entry on account and cost_center together. Both single-key
+    paths are in the complete set; neither alone is the join.
+- id: frappe-conn-09
+  origin: 'questions.md #5'
+  source: budget_identity
+  target: gl_entry_identity
+  max_steps: 1
+  kinds: [no_path]
+- id: frappe-conn-10
+  origin: 'questions.md #6'
+  source: bin_identity
+  target: item_group_identity
+  kinds: [two_step_junction_between_datasets]
+  question_needs: [[bin_identity, item_identity, item_group_identity]]
+- id: frappe-conn-11
+  origin: 'questions.md #6'
+  source: bin_identity
+  target: stock_ledger_entry_identity
+  kinds: [several_join_keys]
+  several_join_keys: [item_identity, warehouse_identity]
+  question_needs: [[bin_identity, item_identity, stock_ledger_entry_identity], [bin_identity, warehouse_identity,
+      stock_ledger_entry_identity]]
+- id: frappe-conn-12
+  origin: 'questions.md #7'
+  source: batch_identity
+  target: item_group_identity
+  kinds: [two_step_junction_between_datasets, same_record_restatement]
+  question_needs: [[batch_identity, item_identity, item_group_identity]]
+- id: frappe-conn-13
+  origin: 'questions.md #8'
+  source: work_order_identity
+  target: bom_identity
+  kinds: [one_step_link]
+  question_needs: [[work_order_identity, bom_identity]]
+- id: frappe-conn-14
+  origin: 'questions.md #9'
+  source: attendance_identity
+  target: department_identity
+  kinds: [one_step_link, two_step_junction_between_datasets, same_record_restatement]
+  question_needs: [[attendance_identity, employee_identity, department_identity]]
+  note: attendance copies department at attendance time; the question means the employee's current department.
+- id: frappe-conn-15
+  origin: 'questions.md #10'
+  source: expense_claim_identity
+  target: designation_identity
+  kinds: [two_step_junction_between_datasets]
+  question_needs: [[expense_claim_identity, employee_identity, designation_identity]]
+- id: frappe-conn-16
+  origin: 'questions.md #9'
+  source: leave_application_identity
+  target: department_identity
+  kinds: [two_step_junction_between_datasets]
+  question_needs: [[leave_application_identity, employee_identity, department_identity]]
+# ---- invented -------------------------------------------------------------------------------
+- id: frappe-conn-17
+  source: account_identity
+  target: account_identity
+  max_steps: 1
+  kinds: [self_relationship, role_columns]
+  note: Self relationship (account.parent_account and the many account columns on setup.company).
+- id: frappe-conn-18
+  source: employee_identity
+  target: employee_identity
+  max_steps: 1
+  kinds: [self_relationship]
+  note: employee.reports_to.
+- id: frappe-conn-19
+  source: supplier_identity
+  target: supplier_scorecard_identity
+  kinds: [one_to_one]
+- id: frappe-conn-20
+  source: employee_identity
+  target: employee_skill_map_identity
+  kinds: [one_to_one]
+- id: frappe-conn-21
+  source: landed_cost_voucher_identity
+  target: supplier_identity
+  kinds: [many_many_link_dataset]
+  note: landed_cost_purchase_receipt links vouchers and suppliers, neither unique.
+- id: frappe-conn-22
+  source: payment_entry_identity
+  target: bank_account_identity
+  kinds: [one_step_link, role_columns]
+  note: bank_account and party_bank_account on payment_entry tie on claims.
+- id: frappe-conn-23
+  source: customer_group_identity
+  target: gratuity_applicable_component_identity
+  kinds: [hub_only]
+- id: frappe-conn-24
+  source: leave_policy_identity
+  target: subcontracting_inward_order_received_item_identity
+  kinds: [hub_only]
+- id: frappe-conn-25
+  source: company_identity
+  target: warehouse_identity
+  kinds: [stated_realised, stated_other_way]
+  note: Stated 1:many from stock.warehouse.company; setup.company holds warehouse columns that run many:1.
+- id: frappe-conn-26
+  source: material_request_identity
+  target: work_order_identity
+  kinds: [stated_realised, stated_other_way]
+- id: frappe-conn-27
+  source: sales_invoice_identity
+  target: sales_invoice_reference_identity
+  kinds: [stated_differs]
+  note: Stated many:many; every bridge derives 1:many.
+- id: frappe-conn-28
+  source: batch_identity
+  target: item_group_identity
+  max_steps: 3
+  kinds: [three_plus_steps]
+  note: The same pair as frappe-conn-12 with a 3-step bound; the complete set is large because of the hubs.
+- id: frappe-conn-29
+  source: invoice_discounting_identity
+  target: customer_identity
+  max_steps: 3
+  kinds: [three_plus_steps]
+- id: frappe-conn-30
+  source: leave_policy_identity
+  target: subcontracting_inward_order_received_item_identity
+  max_steps: 1
+  kinds: [no_path]
+- id: frappe-conn-31
+  source: pos_opening_entry_identity
+  target: pos_profile_identity
+  kinds: [one_step_link, many_many_link_dataset]
+- id: frappe-conn-32
+  source: pos_invoice_identity
+  target: pos_invoice_reference_identity
+  kinds: [stated_differs]
+  note: Stated many:many; bridges derive 1:many.

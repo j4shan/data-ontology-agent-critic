@@ -10,14 +10,19 @@ Apache OFBiz framework commit `5dd66dd617a1fc7435e893a209d9b7ca97827394`, 23 `en
 The test entity model, the entity model template, and the 270 view-entities are not in the
 catalog.
 
+The entity model has no entity for an MRP run. The logical entity `mrp_identity` names the run
+that `mrp_id` holds, with entity definitions on `manufacturing.mrp_event.mrp_id` and
+`manufacturing.mrp_run_log.mrp_id`, so the two datasets can be joined on `mrp_id`. Claims that
+the entity model does not settle are `unknown`.
+
 ## Counts
 
 | Measure | Count |
 | --- | ---: |
 | Datasets | 835 |
 | Columns | 8,694 |
-| Logical identities | 835 |
-| Entity definitions | 2,991 |
+| Logical identities | 836 |
+| Entity definitions | 2,993 |
 | Cross-entity relationships | 790 |
 
 | File | Datasets | File | Datasets |
