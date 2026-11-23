@@ -157,7 +157,8 @@ edge_sets: {union|stated|inferred: {
 }}
 ```
 
-Pivots for the inferred edges of any path are in the top-level `links`.
+Pivots for every inferred edge an edge set uses (in its paths, legs and subgraphs) are in the
+top-level `links`.
 
 ## Bound
 

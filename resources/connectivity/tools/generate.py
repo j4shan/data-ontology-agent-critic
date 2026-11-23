@@ -153,6 +153,12 @@ def build_item(cat: Catalog, item: dict, default_max: int, hubs: set[str]) -> tu
     elif all(any(e in hubs for e in p["entities"][1:-1]) for p in paths):
         observed.add("hub_only")
     edge_sets, set_summary = build_edge_sets(cat, item, s, t, max_steps, hubs, paths, restated)
+    # every inferred edge an edge set uses (its paths, legs and subgraphs) has its pivots in `links`
+    for es in edge_sets.values():
+        used = [e for p in es.get("paths", []) for e in p["edges"]] + list(es.get("edges", []))
+        for e in used:
+            if "inferred" in e["kinds"]:
+                link_of(*e["pair"])
     union = edge_sets["union"]
     if len(union["paths"]) >= LARGE_ANSWER_SET or any(
             len(v) >= LARGE_ANSWER_SET for v in (union.get("legs") or {}).values()):

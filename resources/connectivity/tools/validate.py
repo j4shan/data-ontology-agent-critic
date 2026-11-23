@@ -13,12 +13,14 @@ catalog YAML and checks every reference file in `resources/test_yamls/<domain>/c
   3. no repeated logical entity (source and target may be one entity for a self relationship),
      the path starts at the source, ends at the target and stays within max_steps;
   4. no restatement: each path has a realisation (one pivot per step) with no same-record
-     junction, every listed pivot belongs to one, and every entity path listed as restated has none;
+     junction, each step lists exactly the pivots that belong to one, and every entity path listed
+     as restated has none;
   5. complete: an independent enumeration of linked entity sequences within max_steps equals the
      returned paths plus the restated ones, with no duplicates.
   6. edge sets: for `union`, `stated` and `inferred`, every path's edges are in the set with the
      recorded kinds and stated reading, the paths equal an independent enumeration over the set
-     (the `inferred` paths equal the top-level paths);
+     (the `inferred` paths equal the top-level paths), each path has a realisation in the set and
+     each restated one has none, and every inferred edge a set uses has a top-level link;
   7. participant readings: every connected subgraph contains all terminals, is a tree whose leaves
      are terminals, has at most max_edges edges in the set, and a recount equals the stored count
      (and the stored subgraphs when not truncated); every leg satisfies the leg rule, and a recount
@@ -267,7 +269,32 @@ def check_edge(e, a, b, inferred, stated, err, name):
         err(f"{name}: edge {a}-{b} stated reading differs")
 
 
-def check_edge_set_paths(ref, sets, inferred, stated, err):
+def dataset_pivots(ents, a, b):
+    """Every pivot of the step a -> b: one definition of each on a common dataset."""
+    out = set()
+    for ds, by in ents.items():
+        for x in by.get(a, []):
+            for y in by.get(b, []):
+                if not (a == b and x == y):
+                    out.add((ds, x, y))
+    return sorted(out, key=lambda q: (q[0], sorted(q[1]), sorted(q[2])))
+
+
+def set_layers(name, seq, inferred, stated, ents):
+    """Per step, the dataset pivots (inferred, union) and the stated relationship (stated, union),
+    which never meets a neighbour on a record."""
+    layers = []
+    for i in range(len(seq) - 1):
+        a, b = seq[i], seq[i + 1]
+        pair = tuple(sorted((a, b)))
+        layer = dataset_pivots(ents, a, b) if name != "stated" and pair in inferred else []
+        if name != "inferred" and pair in stated:
+            layer.append((("stated", i), "from", "to"))
+        layers.append(layer)
+    return layers
+
+
+def check_edge_set_paths(ref, sets, inferred, stated, ents, err):
     s, t, ms = ref["source"], ref["target"], ref["max_steps"]
     for name, E in sets.items():
         rec = ref["edge_sets"][name]
@@ -298,6 +325,12 @@ def check_edge_set_paths(ref, sets, inferred, stated, err):
                 if (a, b) != (seq[i], seq[i + 1]) or tuple(sorted((a, b))) not in E:
                     err(f"{name}: path {seq} edge {i} is not a step of the set")
                 check_edge(e, a, b, inferred, stated, err, name)
+        for p in rec["paths"]:
+            if not has_realisation(set_layers(name, p["entities"], inferred, stated, ents)):
+                err(f"{name}: path {p['entities']} has no realisation without a same-record junction")
+        for r in rec["restated_entity_paths"]:
+            if has_realisation(set_layers(name, r, inferred, stated, ents)):
+                err(f"{name}: restated path {r} has a realisation without a same-record junction")
         if name == "stated" and rec["restated_entity_paths"]:
             err("stated: a path over stated edges is never restated")
         if name == "inferred":
@@ -392,23 +425,23 @@ def main() -> None:
             for e in seq:
                 if e not in identities:
                     err(f"path {seq}: unknown logical entity {e}")
-            layers = []
+            layers, full = [], []
             for i, st in enumerate(p["steps"]):
                 li = st if isinstance(st, int) else st["link"]
                 L = ref["links"][li]
                 if (L["from"], L["to"]) != (seq[i], seq[i + 1]):
                     err(f"path {seq} step {i} uses link {L['from']}->{L['to']}")
                 allp = link_pivots[li]
+                full.append(allp)
                 layers.append(allp if isinstance(st, int) else [allp[j] for j in st["pivots"]])
-            # check 4
-            if not has_realisation(layers):
+            # check 4: the listed pivots are exactly those in a realisation without a same-record junction
+            if not has_realisation(full):
                 err(f"path {seq} has no realisation without a same-record junction")
-            elif len(seq) > 2:
-                for i, layer in enumerate(layers):
-                    for pv in layer:
-                        if not has_realisation(layers, (i, pv)):
-                            err(f"path {seq} step {i}: pivot {pv[0]} belongs only to restating realisations")
-                            break
+            else:
+                for i, layer in enumerate(full):
+                    supported = {pv for pv in layer if has_realisation(full, (i, pv))}
+                    if set(layers[i]) != supported:
+                        err(f"path {seq} step {i}: {len(layers[i])} pivots listed, {len(supported)} supported")
         for seq in ref["restated_entity_paths"]:
             layers = []
             for i in range(len(seq) - 1):
@@ -439,7 +472,13 @@ def main() -> None:
             err(f"enumeration mismatch: {len(found - listed)} missing, {len(listed - found)} extra")
         if ref["path_count"] != len(ref["paths"]):
             err("path_count differs from the number of paths")
-        check_edge_set_paths(ref, sets, inferred_pairs, stated_pairs, err)
+        check_edge_set_paths(ref, sets, inferred_pairs, stated_pairs, ents, err)
+        linked = {(L["from"], L["to"]) for L in ref["links"]}
+        for name, rec in ref["edge_sets"].items():
+            used = [e for p in rec.get("paths", []) for e in p["edges"]] + list(rec.get("edges", []))
+            for e in used:
+                if "inferred" in e["kinds"] and tuple(e["pair"]) not in linked:
+                    err(f"{name}: inferred edge {e['pair'][0]}->{e['pair'][1]} has no link with its pivots")
         if ref["participants"]:
             check_participants(ref, sets, inferred_pairs, stated_pairs, err)
     stated_only = sorted(set(stated_pairs) - inferred_pairs)
