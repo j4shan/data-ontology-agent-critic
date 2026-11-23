@@ -42,7 +42,11 @@ KINDS = [
     "participants",
     "participants_none",
     "participant_hub_only",
+    "large_answer_set",
 ]
+
+# an item whose union path set or a union leg set has at least this many members
+LARGE_ANSWER_SET = 1000
 
 
 def _mirror(m: str) -> str:
@@ -149,6 +153,10 @@ def build_item(cat: Catalog, item: dict, default_max: int, hubs: set[str]) -> tu
     elif all(any(e in hubs for e in p["entities"][1:-1]) for p in paths):
         observed.add("hub_only")
     edge_sets, set_summary = build_edge_sets(cat, item, s, t, max_steps, hubs, paths, restated)
+    union = edge_sets["union"]
+    if len(union["paths"]) >= LARGE_ANSWER_SET or any(
+            len(v) >= LARGE_ANSWER_SET for v in (union.get("legs") or {}).values()):
+        observed.add("large_answer_set")
     keys = item.get("participants")
     if keys:
         inf = edge_sets["inferred"]

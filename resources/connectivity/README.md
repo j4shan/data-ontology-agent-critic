@@ -209,3 +209,4 @@ considered, so the hubs do not tag every item.
 | `participants` | Both participant readings are non-empty. |
 | `participants_none` | A participant reading is empty within the bounds (expected none). |
 | `participant_hub_only` | A participant has legs and every leg has a hub entity that is not a terminal. |
+| `large_answer_set` | The `union` path set, or a `union` leg set of one participant, has 1,000 or more members. Tests response size and continuation, not search. |
