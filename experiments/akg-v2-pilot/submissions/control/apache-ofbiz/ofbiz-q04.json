@@ -1,0 +1,528 @@
+{
+  "status": "draft",
+  "resolution": "resolved",
+  "question": "Which unposted accounting transactions reference either an invoice or a shipment, and across those unposted transactions, which general ledger accounts are out of balance between total debits and total credits?",
+  "objective": "Identify unposted accounting transactions linked to an invoice or shipment, and aggregate their transaction entries by general ledger account to detect accounts whose total debits differ from total credits.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "acctg_trans_identity",
+        "name": "Accounting Transaction",
+        "synonyms": [
+          "AcctgTrans",
+          "Acctg Trans",
+          "ACCTG_TRANS"
+        ],
+        "usage": {
+          "role": "subject",
+          "note": "Represents each accounting transaction header, including posting state and source invoice or shipment reference."
+        }
+      },
+      {
+        "identity_id": "acctg_trans_entry_identity",
+        "name": "Transaction Entry",
+        "description": "Transaction Entry is one acctg trans entry from the Apache OFBiz ledger package in the accounting entity group.",
+        "synonyms": [
+          "AcctgTransEntry",
+          "Acctg Trans Entry",
+          "ACCTG_TRANS_ENTRY"
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Represents individual debit and credit line entries belonging to an accounting transaction."
+        }
+      },
+      {
+        "identity_id": "gl_account_identity",
+        "name": "General Ledger Account",
+        "description": "General Ledger Account is one gl account from the Apache OFBiz ledger package in the accounting entity group.",
+        "synonyms": [
+          "GlAccount",
+          "Gl Account",
+          "GL_ACCOUNT"
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Represents the general ledger account to which each accounting transaction entry posts."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "acctg_trans_entry_identity",
+        "to_identity_id": "acctg_trans_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.accounting.acctg_trans_entry"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X5",
+          "descriptions": [
+            "Transaction Entry belongs to Accounting Transaction."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each transaction entry belongs to one accounting transaction."
+        }
+      },
+      {
+        "from_identity_id": "acctg_trans_entry_identity",
+        "to_identity_id": "gl_account_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.accounting.acctg_trans_entry"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "stated": {
+          "id": "X6",
+          "descriptions": [
+            "Transaction Entry posts to General Ledger Account."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "optional",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each transaction entry posts to a general ledger account."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:apache-ofbiz.accounting.acctg_trans",
+        "qualified_name": "apache-ofbiz.accounting.acctg_trans",
+        "descriptor": {
+          "display_name": "AcctgTrans",
+          "description": "Physical table acctg_trans holding one row per Accounting Transaction in the accounting entity group.",
+          "tags": [
+            "accounting",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "acctg_trans"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "identity_id": "acctg_trans_identity",
+              "dataset_columns": [
+                "acctg_trans_id"
+              ],
+              "description": "Primary key of AcctgTrans."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "acctg_trans_id",
+            "description": "Acctg Trans Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "acctg_trans_type_id",
+            "description": "Acctg Trans Type Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "transaction_date",
+            "description": "Transaction Date (date and time).",
+            "value_description": "OFBiz field type date-time."
+          },
+          {
+            "name": "is_posted",
+            "description": "Is Posted (indicator flag).",
+            "value_description": "OFBiz field type indicator."
+          },
+          {
+            "name": "invoice_id",
+            "description": "Invoice Id (identifier)."
+          },
+          {
+            "name": "shipment_id",
+            "description": "Shipment Id (identifier).",
+            "value_description": "OFBiz field type id."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "acctg_trans_identity",
+            "dataset_columns": [
+              "acctg_trans_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of AcctgTrans.",
+            "entity_expression": [
+              "[acctg_trans_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Accounting transaction headers holding posting status and invoice or shipment references."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.accounting.acctg_trans_entry",
+        "qualified_name": "apache-ofbiz.accounting.acctg_trans_entry",
+        "descriptor": {
+          "display_name": "AcctgTransEntry",
+          "description": "Physical table acctg_trans_entry holding one row per Transaction Entry in the accounting entity group.",
+          "synonyms": [
+            "Transaction Entry",
+            "Acctg Trans Entry"
+          ],
+          "tags": [
+            "accounting",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "acctg_trans_entry"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "identity_id": "acctg_trans_entry_identity",
+              "dataset_columns": [
+                "acctg_trans_entry_seq_id",
+                "acctg_trans_id"
+              ],
+              "description": "Primary key of AcctgTransEntry."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "acctg_trans_id",
+            "description": "Acctg Trans Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "acctg_trans_entry_seq_id",
+            "description": "Acctg Trans Entry Seq Id (identifier)."
+          },
+          {
+            "name": "gl_account_id",
+            "description": "Gl Account Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "amount",
+            "description": "Amount (currency amount).",
+            "value_description": "OFBiz field type currency-amount."
+          },
+          {
+            "name": "debit_credit_flag",
+            "description": "Debit Credit Flag (indicator flag).",
+            "value_description": "OFBiz field type indicator."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "acctg_trans_entry_identity",
+            "dataset_columns": [
+              "acctg_trans_entry_seq_id",
+              "acctg_trans_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of AcctgTransEntry.",
+            "entity_expression": [
+              "[acctg_trans_entry_seq_id, acctg_trans_id]"
+            ]
+          },
+          {
+            "identity_id": "acctg_trans_identity",
+            "dataset_columns": [
+              "acctg_trans_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to AcctgTrans on acctg_trans_id.",
+            "entity_expression": [
+              "[acctg_trans_id]"
+            ]
+          },
+          {
+            "identity_id": "gl_account_identity",
+            "dataset_columns": [
+              "gl_account_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to GlAccount on gl_account_id.",
+            "entity_expression": [
+              "[gl_account_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Debit and credit transaction entries linked to accounting transactions and GL accounts."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.accounting.gl_account",
+        "qualified_name": "apache-ofbiz.accounting.gl_account",
+        "descriptor": {
+          "display_name": "GlAccount",
+          "description": "Physical table gl_account holding one row per General Ledger Account in the accounting entity group.",
+          "synonyms": [
+            "General Ledger Account",
+            "Gl Account"
+          ],
+          "tags": [
+            "accounting",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "gl_account"
+          }
+        },
+        "grain": {
+          "description": "One row per GlAccount.",
+          "components": [
+            {
+              "identity_id": "gl_account_identity",
+              "dataset_columns": [
+                "gl_account_id"
+              ],
+              "description": "Primary key of GlAccount."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "gl_account_id",
+            "description": "Gl Account Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "account_code",
+            "description": "Account Code (name)."
+          },
+          {
+            "name": "account_name",
+            "description": "Account Name (name).",
+            "value_description": "OFBiz field type name."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "gl_account_identity",
+            "dataset_columns": [
+              "gl_account_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of GlAccount.",
+            "entity_expression": [
+              "[gl_account_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "General ledger account master providing account codes and names."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "acctg_trans_identity",
+        "from_node_id": "sql-database:apache-ofbiz.accounting.acctg_trans_entry",
+        "from_columns": [
+          "acctg_trans_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.accounting.acctg_trans",
+        "to_columns": [
+          "acctg_trans_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to AcctgTrans on acctg_trans_id.",
+        "to_description": "Primary key of AcctgTrans.",
+        "usage": {
+          "note": "Maps each transaction entry to its parent accounting transaction."
+        }
+      },
+      {
+        "edge_id": "e2",
+        "identity_id": "gl_account_identity",
+        "from_node_id": "sql-database:apache-ofbiz.accounting.acctg_trans_entry",
+        "from_columns": [
+          "gl_account_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.accounting.gl_account",
+        "to_columns": [
+          "gl_account_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to GlAccount on gl_account_id.",
+        "to_description": "Primary key of GlAccount.",
+        "usage": {
+          "note": "Maps each transaction entry to its target general ledger account."
+        }
+      }
+    ]
+  },
+  "transformation": {
+    "sql": "WITH unposted_doc_transactions AS (\n  SELECT\n    t.acctg_trans_id,\n    t.acctg_trans_type_id,\n    t.transaction_date,\n    t.is_posted,\n    t.invoice_id,\n    t.shipment_id\n  FROM acctg_trans AS t\n  WHERE (t.is_posted = :unposted_flag OR t.is_posted IS NULL)\n    AND (t.invoice_id IS NOT NULL OR t.shipment_id IS NOT NULL)\n),\ngl_account_imbalances AS (\n  SELECT\n    e.gl_account_id,\n    SUM(CASE WHEN e.debit_credit_flag = :debit_flag THEN COALESCE(e.amount, 0) ELSE 0 END) AS total_debits,\n    SUM(CASE WHEN e.debit_credit_flag = :credit_flag THEN COALESCE(e.amount, 0) ELSE 0 END) AS total_credits,\n    COUNT(e.acctg_trans_entry_seq_id) AS entry_count\n  FROM unposted_doc_transactions AS udt\n  INNER JOIN acctg_trans_entry AS e\n    ON udt.acctg_trans_id = e.acctg_trans_id\n  WHERE e.gl_account_id IS NOT NULL\n  GROUP BY e.gl_account_id\n  HAVING SUM(CASE WHEN e.debit_credit_flag = :debit_flag THEN COALESCE(e.amount, 0) ELSE 0 END)\n      <> SUM(CASE WHEN e.debit_credit_flag = :credit_flag THEN COALESCE(e.amount, 0) ELSE 0 END)\n)\nSELECT\n  gai.gl_account_id,\n  ga.account_code,\n  ga.account_name,\n  gai.total_debits,\n  gai.total_credits,\n  gai.total_debits - gai.total_credits AS net_imbalance,\n  gai.entry_count\nFROM gl_account_imbalances AS gai\nLEFT JOIN gl_account AS ga\n  ON gai.gl_account_id = ga.gl_account_id\nORDER BY ABS(gai.total_debits - gai.total_credits) DESC, gai.gl_account_id",
+    "join_proofs": [
+      {
+        "cte": "gl_account_imbalances",
+        "left": "udt",
+        "right": "e",
+        "proof": "direct_edge",
+        "edge_id": "e1",
+        "note": "Join unposted invoice/shipment accounting transactions to their transaction entries on acctg_trans_id."
+      },
+      {
+        "cte": "final",
+        "left": "gai",
+        "right": "ga",
+        "proof": "direct_edge",
+        "edge_id": "e2",
+        "note": "Left join aggregated GL account imbalances to gl_account for account_code and account_name."
+      }
+    ],
+    "param_bindings": [
+      {
+        "param": ":unposted_flag",
+        "meaning": "Indicator value denoting an unposted accounting transaction in acctg_trans.is_posted (e.g. 'N').",
+        "gap_id": "is_posted_code_unknown"
+      },
+      {
+        "param": ":debit_flag",
+        "meaning": "Indicator value denoting a debit entry in acctg_trans_entry.debit_credit_flag (e.g. 'D').",
+        "gap_id": "debit_credit_code_unknown"
+      },
+      {
+        "param": ":credit_flag",
+        "meaning": "Indicator value denoting a credit entry in acctg_trans_entry.debit_credit_flag (e.g. 'C').",
+        "gap_id": "debit_credit_code_unknown"
+      }
+    ],
+    "cte_grains": [
+      {
+        "cte": "unposted_doc_transactions",
+        "keys": [
+          "acctg_trans_id"
+        ],
+        "description": "One row per unposted accounting transaction referencing an invoice or shipment."
+      },
+      {
+        "cte": "gl_account_imbalances",
+        "keys": [
+          "gl_account_id"
+        ],
+        "description": "One row per GL account with unequal total debits and credits across the qualifying unposted transactions."
+      },
+      {
+        "cte": "final",
+        "keys": [
+          "gl_account_id"
+        ],
+        "description": "One row per unbalanced GL account enriched with account code and name."
+      }
+    ],
+    "outputs": [
+      {
+        "name": "unposted_invoice_or_shipment_transactions",
+        "cte": "unposted_doc_transactions",
+        "grain": [
+          "acctg_trans_id"
+        ],
+        "description": "Unposted accounting transactions that reference either an invoice or a shipment."
+      },
+      {
+        "name": "unbalanced_gl_accounts",
+        "cte": "final",
+        "grain": [
+          "gl_account_id"
+        ],
+        "description": "General ledger accounts whose total debits disagree with total credits across those unposted transactions."
+      }
+    ]
+  },
+  "gaps": {
+    "is_posted_code_unknown": {
+      "kind": "domain_unknown",
+      "description": "Catalog metadata for acctg_trans.is_posted states OFBiz field type indicator without listing exact literal codes; parameterized via :unposted_flag.",
+      "datasets": [
+        "sql-database:apache-ofbiz.accounting.acctg_trans"
+      ],
+      "columns": [
+        {
+          "node_id": "sql-database:apache-ofbiz.accounting.acctg_trans",
+          "column": "is_posted"
+        }
+      ]
+    },
+    "debit_credit_code_unknown": {
+      "kind": "domain_unknown",
+      "description": "Catalog metadata for acctg_trans_entry.debit_credit_flag states OFBiz field type indicator without listing exact debit/credit literal codes; parameterized via :debit_flag and :credit_flag.",
+      "datasets": [
+        "sql-database:apache-ofbiz.accounting.acctg_trans_entry"
+      ],
+      "columns": [
+        {
+          "node_id": "sql-database:apache-ofbiz.accounting.acctg_trans_entry",
+          "column": "debit_credit_flag"
+        }
+      ]
+    }
+  }
+}

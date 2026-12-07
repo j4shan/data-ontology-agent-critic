@@ -1,0 +1,913 @@
+{
+  "status": "draft",
+  "resolution": "resolved",
+  "question": "Which cost centers and accounts have actual general ledger net spend exceeding their annual budget limit during each budget's fiscal period, and which of those overspent budgets are configured only to warn or ignore rather than stop?",
+  "objective": "Compare actual non-cancelled general ledger net spend against annual cost-center budgets within each budget's fiscal period and identify overspent budgets configured to Warn or Ignore.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "budget_identity",
+        "name": "Budget",
+        "description": "Identity of the Budget document. The name column holds the complete population. How much a cost center or project may spend over a fiscal year.",
+        "usage": {
+          "role": "subject",
+          "note": "Annual spending limits and overrun enforcement actions by cost center, account, and fiscal period."
+        }
+      },
+      {
+        "identity_id": "gl_entry_identity",
+        "name": "GL Entry",
+        "description": "Identity of the GL Entry document. The name column holds the complete population.",
+        "usage": {
+          "role": "detail",
+          "note": "Posted general ledger debit and credit entries measuring actual net spend."
+        }
+      },
+      {
+        "identity_id": "cost_center_identity",
+        "name": "Cost Center",
+        "description": "Identity of the Cost Center document. The name column holds the complete population. A part of your business you track income and expenses for, like a branch or product line.",
+        "usage": {
+          "role": "dimension",
+          "note": "Conformed organizational cost center shared by budgets and general ledger entries."
+        }
+      },
+      {
+        "identity_id": "account_identity",
+        "name": "Account",
+        "description": "Identity of the Account document. The name column holds the complete population. A ledger in your chart of accounts that entries are posted to.",
+        "usage": {
+          "role": "dimension",
+          "note": "Conformed chart-of-accounts ledger shared by budgets and general ledger entries."
+        }
+      },
+      {
+        "identity_id": "fiscal_year_identity",
+        "name": "Fiscal Year",
+        "description": "Identity of the Fiscal Year document. The name column holds the complete population. The year your books are kept and closed for.",
+        "usage": {
+          "role": "dimension",
+          "note": "Fiscal calendar defining the start and end dates of each budget's fiscal period."
+        }
+      },
+      {
+        "identity_id": "company_identity",
+        "name": "Company",
+        "description": "Identity of the Company document. The name column holds the complete population. A legal entity with its own books, like your business or a subsidiary.",
+        "usage": {
+          "role": "filter",
+          "note": "Conformed legal entity scoping budgets and general ledger postings to the same books."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "budget_identity",
+        "to_identity_id": "account_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.budget"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X1",
+          "descriptions": [
+            "Budget posts to Account."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each budget specifies the account whose spending is controlled."
+        }
+      },
+      {
+        "from_identity_id": "budget_identity",
+        "to_identity_id": "cost_center_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.budget"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "usage": {
+          "note": "Cost-center budgets apply to a specific cost center."
+        }
+      },
+      {
+        "from_identity_id": "budget_identity",
+        "to_identity_id": "fiscal_year_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.budget"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X2",
+          "descriptions": [
+            "Budget uses Fiscal Year as its from fiscal year.",
+            "Budget uses Fiscal Year as its to fiscal year."
+          ],
+          "multiplicity": "many:many",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each budget spans from a start fiscal year through an end fiscal year."
+        }
+      },
+      {
+        "from_identity_id": "budget_identity",
+        "to_identity_id": "company_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.budget"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "usage": {
+          "note": "Each budget belongs to a company."
+        }
+      },
+      {
+        "from_identity_id": "gl_entry_identity",
+        "to_identity_id": "account_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.gl_entry"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "stated": {
+          "id": "X3",
+          "descriptions": [
+            "GL Entry posts to Account."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each general ledger entry posts to a chart-of-accounts ledger."
+        }
+      },
+      {
+        "from_identity_id": "gl_entry_identity",
+        "to_identity_id": "cost_center_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.gl_entry"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "stated": {
+          "id": "X4",
+          "descriptions": [
+            "GL Entry charges Cost Center."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "optional",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "General ledger entries can charge a cost center."
+        }
+      },
+      {
+        "from_identity_id": "gl_entry_identity",
+        "to_identity_id": "company_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.gl_entry"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "usage": {
+          "note": "General ledger entries are posted within a company's books."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:frappe-erp.accounts.budget",
+        "qualified_name": "frappe-erp.accounts.budget",
+        "descriptor": {
+          "display_name": "Budget",
+          "description": "How much a cost center or project may spend over a fiscal year.",
+          "synonyms": [
+            "tabBudget"
+          ],
+          "tags": [
+            "accounts",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabBudget"
+          }
+        },
+        "grain": {
+          "description": "One row per Budget document.",
+          "components": [
+            {
+              "identity_id": "budget_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "value_description": "Data"
+          },
+          {
+            "name": "company",
+            "description": "Company",
+            "value_description": "Link"
+          },
+          {
+            "name": "budget_against",
+            "description": "Budget Against",
+            "value_description": "Cost Center, Project"
+          },
+          {
+            "name": "cost_center",
+            "value_description": "Link"
+          },
+          {
+            "name": "account",
+            "description": "Account"
+          },
+          {
+            "name": "from_fiscal_year",
+            "description": "From Fiscal Year",
+            "value_description": "Link"
+          },
+          {
+            "name": "to_fiscal_year",
+            "description": "To Fiscal Year",
+            "value_description": "Link"
+          },
+          {
+            "name": "budget_amount",
+            "description": "Budget Amount",
+            "value_description": "Currency"
+          },
+          {
+            "name": "action_if_annual_budget_exceeded",
+            "description": "Action if Annual Budget Exceeded on Actual",
+            "value_description": "Stop, Warn, Ignore"
+          },
+          {
+            "name": "docstatus",
+            "description": "Document status: 0 is Draft, 1 is Submitted, and 2 is Cancelled."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "budget_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Budget."
+          },
+          {
+            "identity_id": "company_identity",
+            "dataset_columns": [
+              "company"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to a Company document."
+          },
+          {
+            "identity_id": "cost_center_identity",
+            "dataset_columns": [
+              "cost_center"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to a Cost Center document."
+          },
+          {
+            "identity_id": "account_identity",
+            "dataset_columns": [
+              "account"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to a Account document."
+          },
+          {
+            "identity_id": "fiscal_year_identity",
+            "dataset_columns": [
+              "from_fiscal_year"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to a Fiscal Year document."
+          },
+          {
+            "identity_id": "fiscal_year_identity",
+            "dataset_columns": [
+              "to_fiscal_year"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to a Fiscal Year document."
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Budget master table supplying annual limits, fiscal year span, and annual overrun action."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.accounts.gl_entry",
+        "qualified_name": "frappe-erp.accounts.gl_entry",
+        "descriptor": {
+          "display_name": "GL Entry",
+          "description": "The GL Entry document in the Accounts module.",
+          "synonyms": [
+            "tabGL Entry"
+          ],
+          "tags": [
+            "accounts",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabGL Entry"
+          }
+        },
+        "grain": {
+          "description": "One row per GL Entry document.",
+          "components": [
+            {
+              "identity_id": "gl_entry_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the GL Entry document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "company",
+            "value_description": "Link"
+          },
+          {
+            "name": "cost_center",
+            "description": "Cost Center",
+            "value_description": "Link"
+          },
+          {
+            "name": "account",
+            "description": "Account",
+            "value_description": "Link"
+          },
+          {
+            "name": "posting_date",
+            "description": "Posting Date",
+            "value_description": "Date"
+          },
+          {
+            "name": "debit",
+            "description": "Debit Amount"
+          },
+          {
+            "name": "credit",
+            "description": "Credit Amount",
+            "value_description": "Currency"
+          },
+          {
+            "name": "is_cancelled",
+            "description": "Is Cancelled",
+            "value_description": "Check"
+          },
+          {
+            "name": "docstatus",
+            "description": "Document status: 0 is Draft, 1 is Submitted, and 2 is Cancelled.",
+            "value_description": "Int"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "gl_entry_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of GL Entry."
+          },
+          {
+            "identity_id": "company_identity",
+            "dataset_columns": [
+              "company"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to a Company document."
+          },
+          {
+            "identity_id": "cost_center_identity",
+            "dataset_columns": [
+              "cost_center"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to a Cost Center document."
+          },
+          {
+            "identity_id": "account_identity",
+            "dataset_columns": [
+              "account"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to a Account document."
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "General ledger fact table measuring actual debit minus credit net spend."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.accounts.fiscal_year",
+        "qualified_name": "frappe-erp.accounts.fiscal_year",
+        "descriptor": {
+          "display_name": "Fiscal Year",
+          "synonyms": [
+            "tabFiscal Year"
+          ],
+          "tags": [
+            "accounts",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabFiscal Year"
+          }
+        },
+        "grain": {
+          "description": "One row per Fiscal Year document.",
+          "components": [
+            {
+              "identity_id": "fiscal_year_identity",
+              "dataset_columns": [
+                "name"
+              ]
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Fiscal Year document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "year_start_date",
+            "description": "Year Start Date",
+            "value_description": "Date"
+          },
+          {
+            "name": "year_end_date",
+            "description": "Year End Date",
+            "value_description": "Date"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "fiscal_year_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Fiscal Year."
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Role-played fiscal calendar supplying start and end dates for each budget period."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.accounts.cost_center",
+        "qualified_name": "frappe-erp.accounts.cost_center",
+        "descriptor": {
+          "display_name": "Cost Center",
+          "description": "A part of your business you track income and expenses for, like a branch or product line.",
+          "synonyms": [
+            "tabCost Center"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabCost Center"
+          }
+        },
+        "grain": {
+          "description": "One row per Cost Center document.",
+          "components": [
+            {
+              "identity_id": "cost_center_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Cost Center document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "cost_center_name",
+            "description": "Cost Center Name",
+            "value_description": "Data"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "cost_center_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Cost Center."
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Cost center dimension supplying display names."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.accounts.account",
+        "qualified_name": "frappe-erp.accounts.account",
+        "descriptor": {
+          "display_name": "Account",
+          "description": "A ledger in your chart of accounts that entries are posted to.",
+          "synonyms": [
+            "tabAccount"
+          ],
+          "tags": [
+            "accounts",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabAccount"
+          }
+        },
+        "grain": {
+          "description": "One row per Account document.",
+          "components": [
+            {
+              "identity_id": "account_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Account document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "account_name",
+            "description": "Account Name",
+            "value_description": "Data"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "account_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Account."
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Account dimension supplying ledger names."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "fiscal_year_identity",
+        "from_node_id": "sql-database:frappe-erp.accounts.budget",
+        "from_columns": [
+          "from_fiscal_year"
+        ],
+        "to_node_id": "sql-database:frappe-erp.accounts.fiscal_year",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "usage": {
+          "role": "from_fiscal_year",
+          "note": "Start fiscal year of the budget period."
+        }
+      },
+      {
+        "edge_id": "e2",
+        "identity_id": "fiscal_year_identity",
+        "from_node_id": "sql-database:frappe-erp.accounts.budget",
+        "from_columns": [
+          "to_fiscal_year"
+        ],
+        "to_node_id": "sql-database:frappe-erp.accounts.fiscal_year",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "usage": {
+          "role": "to_fiscal_year",
+          "note": "End fiscal year of the budget period."
+        }
+      },
+      {
+        "edge_id": "e3",
+        "identity_id": "cost_center_identity",
+        "from_node_id": "sql-database:frappe-erp.accounts.budget",
+        "from_columns": [
+          "cost_center"
+        ],
+        "to_node_id": "sql-database:frappe-erp.accounts.cost_center",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional"
+      },
+      {
+        "edge_id": "e4",
+        "identity_id": "account_identity",
+        "from_node_id": "sql-database:frappe-erp.accounts.budget",
+        "from_columns": [
+          "account"
+        ],
+        "to_node_id": "sql-database:frappe-erp.accounts.account",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional"
+      }
+    ]
+  },
+  "transformation": {
+    "sql": "WITH budget_periods AS (\n  SELECT\n    b.name AS budget_id,\n    b.company AS company_id,\n    b.cost_center AS cost_center_id,\n    cc.cost_center_name,\n    b.account AS account_id,\n    a.account_name,\n    b.from_fiscal_year,\n    b.to_fiscal_year,\n    from_fy.year_start_date AS period_start_date,\n    to_fy.year_end_date AS period_end_date,\n    b.budget_amount,\n    b.action_if_annual_budget_exceeded\n  FROM budget AS b\n  INNER JOIN fiscal_year AS from_fy\n    ON b.from_fiscal_year = from_fy.name\n  INNER JOIN fiscal_year AS to_fy\n    ON b.to_fiscal_year = to_fy.name\n  INNER JOIN cost_center AS cc\n    ON b.cost_center = cc.name\n  INNER JOIN account AS a\n    ON b.account = a.name\n  WHERE b.docstatus = 1\n    AND b.budget_against = 'Cost Center'\n    AND b.cost_center IS NOT NULL\n),\ndaily_gl_spend AS (\n  SELECT\n    gl.company AS company_id,\n    gl.cost_center AS cost_center_id,\n    gl.account AS account_id,\n    gl.posting_date,\n    SUM(gl.debit - gl.credit) AS daily_net_spend\n  FROM gl_entry AS gl\n  WHERE gl.docstatus = 1\n    AND COALESCE(gl.is_cancelled, 0) = 0\n    AND gl.cost_center IS NOT NULL\n  GROUP BY gl.company, gl.cost_center, gl.account, gl.posting_date\n),\nbudget_vs_actual AS (\n  SELECT\n    bp.budget_id,\n    bp.company_id,\n    bp.cost_center_id,\n    bp.cost_center_name,\n    bp.account_id,\n    bp.account_name,\n    bp.from_fiscal_year,\n    bp.to_fiscal_year,\n    bp.period_start_date,\n    bp.period_end_date,\n    bp.budget_amount,\n    bp.action_if_annual_budget_exceeded,\n    COALESCE(SUM(g.daily_net_spend), 0) AS actual_net_spend\n  FROM budget_periods AS bp\n  LEFT JOIN daily_gl_spend AS g\n    ON bp.company_id = g.company_id\n   AND bp.cost_center_id = g.cost_center_id\n   AND bp.account_id = g.account_id\n   AND g.posting_date BETWEEN bp.period_start_date AND bp.period_end_date\n  GROUP BY\n    bp.budget_id,\n    bp.company_id,\n    bp.cost_center_id,\n    bp.cost_center_name,\n    bp.account_id,\n    bp.account_name,\n    bp.from_fiscal_year,\n    bp.to_fiscal_year,\n    bp.period_start_date,\n    bp.period_end_date,\n    bp.budget_amount,\n    bp.action_if_annual_budget_exceeded\n)\nSELECT\n  budget_id,\n  company_id,\n  cost_center_id,\n  cost_center_name,\n  account_id,\n  account_name,\n  from_fiscal_year,\n  to_fiscal_year,\n  budget_amount,\n  actual_net_spend,\n  actual_net_spend - budget_amount AS overspend_amount,\n  action_if_annual_budget_exceeded,\n  CASE\n    WHEN action_if_annual_budget_exceeded IN ('Warn', 'Ignore') THEN 1\n    ELSE 0\n  END AS is_warn_or_ignore_only\nFROM budget_vs_actual\nWHERE actual_net_spend > budget_amount\nORDER BY overspend_amount DESC",
+    "join_proofs": [
+      {
+        "cte": "budget_periods",
+        "left": "b",
+        "right": "from_fy",
+        "proof": "direct_edge",
+        "edge_id": "e1",
+        "columns": [
+          "budget.from_fiscal_year",
+          "fiscal_year.name"
+        ]
+      },
+      {
+        "cte": "budget_periods",
+        "left": "b",
+        "right": "to_fy",
+        "proof": "direct_edge",
+        "edge_id": "e2",
+        "columns": [
+          "budget.to_fiscal_year",
+          "fiscal_year.name"
+        ]
+      },
+      {
+        "cte": "budget_periods",
+        "left": "b",
+        "right": "cc",
+        "proof": "direct_edge",
+        "edge_id": "e3",
+        "columns": [
+          "budget.cost_center",
+          "cost_center.name"
+        ]
+      },
+      {
+        "cte": "budget_periods",
+        "left": "b",
+        "right": "a",
+        "proof": "direct_edge",
+        "edge_id": "e4",
+        "columns": [
+          "budget.account",
+          "account.name"
+        ]
+      },
+      {
+        "cte": "budget_vs_actual",
+        "left": "bp",
+        "right": "g",
+        "proof": "conformed_identity",
+        "identity_id": "cost_center_identity",
+        "columns": [
+          "budget.cost_center",
+          "gl_entry.cost_center"
+        ],
+        "note": "Drill-across on conformed cost_center_identity, account_identity, and company_identity."
+      },
+      {
+        "cte": "budget_vs_actual",
+        "left": "bp",
+        "right": "g",
+        "proof": "conformed_identity",
+        "identity_id": "account_identity",
+        "columns": [
+          "budget.account",
+          "gl_entry.account"
+        ]
+      },
+      {
+        "cte": "budget_vs_actual",
+        "left": "bp",
+        "right": "g",
+        "proof": "conformed_identity",
+        "identity_id": "company_identity",
+        "columns": [
+          "budget.company",
+          "gl_entry.company"
+        ]
+      },
+      {
+        "cte": "budget_vs_actual",
+        "left": "bp",
+        "right": "g",
+        "proof": "domain_range",
+        "columns": [
+          "gl_entry.posting_date",
+          "fiscal_year.year_start_date",
+          "fiscal_year.year_end_date"
+        ],
+        "note": "Temporal range join restricting GL postings to each budget's fiscal period."
+      }
+    ],
+    "param_bindings": [],
+    "cte_grains": [
+      {
+        "cte": "budget_periods",
+        "keys": [
+          "budget_id"
+        ],
+        "description": "One row per submitted cost-center budget with resolved fiscal period start and end dates."
+      },
+      {
+        "cte": "daily_gl_spend",
+        "keys": [
+          "company_id",
+          "cost_center_id",
+          "account_id",
+          "posting_date"
+        ],
+        "description": "Pre-aggregated non-cancelled daily net general ledger spend per company, cost center, account, and posting date."
+      },
+      {
+        "cte": "budget_vs_actual",
+        "keys": [
+          "budget_id"
+        ],
+        "description": "One row per budget comparing annual budget limit against actual GL net spend during its fiscal period."
+      },
+      {
+        "cte": "final",
+        "keys": [
+          "budget_id"
+        ],
+        "description": "Overspent cost-center budgets ranked by overspend amount with Warn/Ignore configuration flag."
+      }
+    ],
+    "outputs": [
+      {
+        "name": "overspent_budgets",
+        "cte": "final",
+        "grain": [
+          "budget_id"
+        ],
+        "description": "Cost centers and accounts whose actual GL net spend exceeds their annual budget limit within the budget's fiscal period, flagging Warn or Ignore enforcement."
+      }
+    ]
+  }
+}

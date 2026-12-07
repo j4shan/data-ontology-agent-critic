@@ -1,0 +1,454 @@
+{
+  "status": "final",
+  "resolution": "unresolved",
+  "question": "Which warehouse facilities have the highest carbon footprint per shipped unit and the highest cold-chain temperature excursion count across outbound shipments?",
+  "objective": "Rank warehouse facilities by carbon footprint per shipped unit and cold-chain temperature excursion count across outbound shipments.",
+  "graph": {
+    "snapshot": {
+      "api_version": "1",
+      "version": "2026-12-07T05:45:41Z"
+    }
+  },
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "facility_identity",
+        "name": "Facility",
+        "description": "Facility is one facility from the Apache OFBiz facility package in the product entity group.",
+        "synonyms": [
+          "FACILITY"
+        ],
+        "usage": {
+          "role": "subject",
+          "note": "Warehouse facilities serving as origin locations for outbound shipments."
+        }
+      },
+      {
+        "identity_id": "shipment_identity",
+        "name": "Shipment",
+        "description": "Shipment is one shipment from the Apache OFBiz shipment package in the shipment entity group.",
+        "synonyms": [
+          "SHIPMENT"
+        ],
+        "usage": {
+          "role": "bridge",
+          "note": "Outbound shipments originating from warehouse facilities."
+        }
+      },
+      {
+        "identity_id": "shipment_item_identity",
+        "name": "Shipment Item",
+        "description": "Shipment Item is one shipment item from the Apache OFBiz shipment package in the shipment entity group.",
+        "synonyms": [
+          "ShipmentItem",
+          "SHIPMENT_ITEM"
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Shipment line items tracking shipped unit quantities."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "shipment_identity",
+        "to_identity_id": "facility_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.shipment.shipment"
+        ],
+        "multiplicities": [
+          "many:1",
+          "many:many"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "common_dataset_count": 2,
+        "stated": {
+          "id": "X206",
+          "descriptions": [
+            "Shipment starts at Facility.",
+            "Shipment ends at Facility."
+          ],
+          "multiplicity": "many:many",
+          "match_existence": "optional",
+          "reverse_match_existence": "optional",
+          "unknown_fields": []
+        },
+        "usage": {
+          "note": "Outbound shipments originate from a warehouse facility."
+        }
+      },
+      {
+        "from_identity_id": "shipment_item_identity",
+        "to_identity_id": "shipment_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.shipment.shipment_item"
+        ],
+        "multiplicities": [
+          "many:1",
+          "many:many"
+        ],
+        "match_existences": [
+          "always",
+          "unknown"
+        ],
+        "common_dataset_count": 8,
+        "stated": {
+          "id": "X736",
+          "descriptions": [
+            "Shipment Item belongs to Shipment."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional",
+          "unknown_fields": []
+        },
+        "usage": {
+          "note": "Each shipment line item belongs to one shipment."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:apache-ofbiz.product.facility",
+        "qualified_name": "apache-ofbiz.product.facility",
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "labels": {},
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "facility"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "facility_id"
+              ],
+              "identity_id": "facility_identity",
+              "description": "Primary key of Facility."
+            }
+          ],
+          "description": "One row per Facility."
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C5650",
+            "name": "facility_id",
+            "description": "Facility Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C5655",
+            "name": "facility_type_id",
+            "description": "Facility Type Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C5652",
+            "name": "facility_name",
+            "description": "Facility Name (name).",
+            "value_description": "OFBiz field type name."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D1970",
+            "identity_id": "facility_identity",
+            "dataset_columns": [
+              "facility_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "unknown_fields": [],
+            "description": "Primary key of Facility.",
+            "effective_description": "Primary key of Facility."
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Facility master dataset; contains no carbon emissions or cold-chain telemetry attributes."
+        },
+        "descriptor": {
+          "description": "Physical table facility holding one row per Facility in the product entity group.",
+          "display_name": "Facility",
+          "synonyms": [],
+          "tags": [
+            "product",
+            "ofbiz"
+          ]
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.shipment.shipment",
+        "qualified_name": "apache-ofbiz.shipment.shipment",
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "labels": {},
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "shipment"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "shipment_id"
+              ],
+              "identity_id": "shipment_identity",
+              "description": "Primary key of Shipment."
+            }
+          ],
+          "description": ""
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C7829",
+            "name": "shipment_id",
+            "description": "Shipment Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C7830",
+            "name": "shipment_type_id",
+            "description": "Shipment Type Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C7821",
+            "name": "origin_facility_id",
+            "description": "Origin Facility Id (identifier).",
+            "value_description": "OFBiz field type id."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D2700",
+            "identity_id": "shipment_identity",
+            "dataset_columns": [
+              "shipment_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "unknown_fields": [],
+            "description": "Primary key of Shipment.",
+            "effective_description": "Primary key of Shipment."
+          },
+          {
+            "id": "D2687",
+            "identity_id": "facility_identity",
+            "dataset_columns": [
+              "origin_facility_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "unknown_fields": [
+              "total"
+            ],
+            "description": "Origin reference to Facility on origin_facility_id.",
+            "effective_description": "Origin reference to Facility on origin_facility_id."
+          }
+        ],
+        "usage": {
+          "role": "bridge",
+          "note": "Shipment header dataset linking outbound shipments to origin warehouse facilities."
+        },
+        "descriptor": {
+          "description": "Physical table shipment holding one row per Shipment in the shipment entity group.",
+          "display_name": "Shipment",
+          "synonyms": [],
+          "tags": []
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.shipment.shipment_item",
+        "qualified_name": "apache-ofbiz.shipment.shipment_item",
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "labels": {},
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "shipment_item"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "shipment_id",
+                "shipment_item_seq_id"
+              ],
+              "identity_id": "shipment_item_identity",
+              "description": "Primary key of ShipmentItem."
+            }
+          ],
+          "description": "One row per ShipmentItem."
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C7919",
+            "name": "shipment_id",
+            "description": "Shipment Id (identifier)."
+          },
+          {
+            "id": "C7920",
+            "name": "shipment_item_seq_id",
+            "description": "Shipment Item Seq Id (identifier)."
+          },
+          {
+            "id": "C7917",
+            "name": "quantity",
+            "description": "Quantity (fixed-point number).",
+            "value_description": "OFBiz field type fixed-point."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D2738",
+            "identity_id": "shipment_item_identity",
+            "dataset_columns": [
+              "shipment_id",
+              "shipment_item_seq_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "unknown_fields": [],
+            "description": "Primary key of ShipmentItem.",
+            "effective_description": "Primary key of ShipmentItem."
+          },
+          {
+            "id": "D2737",
+            "identity_id": "shipment_identity",
+            "dataset_columns": [
+              "shipment_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "unknown_fields": [],
+            "description": "Reference to Shipment on shipment_id.",
+            "effective_description": "Reference to Shipment on shipment_id."
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Shipment item dataset recording planned shipped unit quantities."
+        },
+        "descriptor": {
+          "description": "Physical table shipment_item holding one row per Shipment Item in the shipment entity group.",
+          "display_name": "ShipmentItem",
+          "synonyms": [
+            "Shipment Item"
+          ],
+          "tags": [
+            "shipment",
+            "ofbiz"
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "D1970-D2687",
+        "identity_id": "facility_identity",
+        "from_node_id": "sql-database:apache-ofbiz.shipment.shipment",
+        "from_definition_id": "D2687",
+        "from_columns": [
+          "origin_facility_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.product.facility",
+        "to_definition_id": "D1970",
+        "to_columns": [
+          "facility_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Origin reference to Facility on origin_facility_id.",
+        "to_description": "Primary key of Facility.",
+        "usage": {
+          "role": "origin_facility",
+          "note": "Links shipments to their origin warehouse facility via origin_facility_id."
+        }
+      },
+      {
+        "edge_id": "D2700-D2737",
+        "identity_id": "shipment_identity",
+        "from_node_id": "sql-database:apache-ofbiz.shipment.shipment_item",
+        "from_definition_id": "D2737",
+        "from_columns": [
+          "shipment_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.shipment.shipment",
+        "to_definition_id": "D2700",
+        "to_columns": [
+          "shipment_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to Shipment on shipment_id.",
+        "to_description": "Primary key of Shipment.",
+        "usage": {
+          "note": "Links shipment line items to their parent shipment."
+        }
+      }
+    ]
+  },
+  "unresolved_reasons": [
+    "Required business concepts and measures for carbon footprint / greenhouse gas emissions (gap: missing_carbon_footprint_metrics) and cold-chain temperature excursion counts / thermal sensor logs (gap: missing_cold_chain_excursion_metrics) do not exist anywhere in the Apache OFBiz catalog. Exhaustive searches across all 835 datasets, 835 logical entities, and all columns for carbon, emission, footprint, co2, ghg, climate, sustain, cold, temperature, excursion, sensor, thermal, chill, refriger, and enviro returned zero matches."
+  ],
+  "gaps": {
+    "missing_carbon_footprint_metrics": {
+      "kind": "missing_link",
+      "description": "No dataset, entity, or column in the Apache OFBiz catalog captures carbon footprint, CO2, or emissions data needed to compute carbon footprint per shipped unit.",
+      "logical_entities": [
+        "facility_identity",
+        "shipment_identity",
+        "shipment_item_identity"
+      ],
+      "datasets": [
+        "sql-database:apache-ofbiz.product.facility",
+        "sql-database:apache-ofbiz.shipment.shipment",
+        "sql-database:apache-ofbiz.shipment.shipment_item"
+      ]
+    },
+    "missing_cold_chain_excursion_metrics": {
+      "kind": "missing_link",
+      "description": "No dataset, entity, or column in the Apache OFBiz catalog captures cold-chain temperature readings, sensor telemetry, or temperature excursion events across outbound shipments.",
+      "logical_entities": [
+        "facility_identity",
+        "shipment_identity"
+      ],
+      "datasets": [
+        "sql-database:apache-ofbiz.product.facility",
+        "sql-database:apache-ofbiz.shipment.shipment"
+      ]
+    }
+  }
+}

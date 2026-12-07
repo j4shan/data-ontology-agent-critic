@@ -1,0 +1,428 @@
+{
+  "status": "draft",
+  "resolution": "resolved",
+  "question": "Which stocked item batches have already expired while still holding positive quantity on hand, and which item groups hold the largest total expired batch quantity?",
+  "objective": "List expired stocked item batches with positive on-hand batch quantity and rank item groups by total expired batch quantity.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "batch_identity",
+        "name": "Batch",
+        "description": "Identity of the Batch document. The name column holds the complete population. A group of units of an item made or received together.",
+        "usage": {
+          "role": "subject",
+          "note": "Inventory lot tracking expiry dates and current batch quantity on hand."
+        }
+      },
+      {
+        "identity_id": "item_identity",
+        "name": "Item",
+        "description": "Identity of the Item document. The name column holds the complete population. A product or service you buy, sell or keep in stock.",
+        "usage": {
+          "role": "dimension",
+          "note": "Product master distinguishing stocked items and mapping items to item groups."
+        }
+      },
+      {
+        "identity_id": "item_group_identity",
+        "name": "Item Group",
+        "description": "Identity of the Item Group document. The name column holds the complete population. Groups items, for pricing, defaults and reporting.",
+        "usage": {
+          "role": "dimension",
+          "note": "Item classification hierarchy used to aggregate and rank total expired batch quantity."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "batch_identity",
+        "to_identity_id": "item_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.stock.batch"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X1",
+          "descriptions": [
+            "Batch specifies Item."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each batch belongs to one item."
+        }
+      },
+      {
+        "from_identity_id": "item_identity",
+        "to_identity_id": "item_group_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.stock.item"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "usage": {
+          "note": "Each item belongs to one item group."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:frappe-erp.stock.batch",
+        "qualified_name": "frappe-erp.stock.batch",
+        "descriptor": {
+          "display_name": "Batch",
+          "description": "A group of units of an item made or received together.",
+          "synonyms": [
+            "tabBatch"
+          ],
+          "tags": [
+            "stock",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabBatch"
+          }
+        },
+        "grain": {
+          "description": "One row per Batch document.",
+          "components": [
+            {
+              "identity_id": "batch_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Batch document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "batch_id",
+            "description": "Batch No",
+            "value_description": "Data"
+          },
+          {
+            "name": "item",
+            "description": "Item",
+            "value_description": "Link"
+          },
+          {
+            "name": "batch_qty",
+            "description": "Batch Quantity",
+            "value_description": "Float"
+          },
+          {
+            "name": "expiry_date",
+            "description": "Expiry Date",
+            "value_description": "Date"
+          },
+          {
+            "name": "disabled",
+            "value_description": "Check"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "batch_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Batch."
+          },
+          {
+            "identity_id": "item_identity",
+            "dataset_columns": [
+              "item"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to a Item document."
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Batch table holding expiry dates and remaining batch quantity on hand."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.stock.item",
+        "qualified_name": "frappe-erp.stock.item",
+        "descriptor": {
+          "display_name": "Item",
+          "description": "A product or service you buy, sell or keep in stock.",
+          "synonyms": [
+            "tabItem"
+          ],
+          "tags": [
+            "stock",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabItem"
+          }
+        },
+        "grain": {
+          "description": "One row per Item document.",
+          "components": [
+            {
+              "identity_id": "item_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Item document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "item_code",
+            "description": "Item Code",
+            "value_description": "Data"
+          },
+          {
+            "name": "item_name",
+            "description": "Item Name",
+            "value_description": "Data"
+          },
+          {
+            "name": "item_group",
+            "description": "Item Group",
+            "value_description": "Link"
+          },
+          {
+            "name": "is_stock_item",
+            "description": "Maintain Stock. ERPNext will make a stock ledger entry for each transaction of this item. Keep unchecked for non-stock or service items.",
+            "value_description": "Check"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "item_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Item."
+          },
+          {
+            "identity_id": "item_group_identity",
+            "dataset_columns": [
+              "item_group"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to a Item Group document."
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Item dimension filtering to stocked items and linking to item groups."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.setup.item_group",
+        "qualified_name": "frappe-erp.setup.item_group",
+        "descriptor": {
+          "display_name": "Item Group",
+          "description": "Groups items, for pricing, defaults and reporting.",
+          "tags": [
+            "setup",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabItem Group"
+          }
+        },
+        "grain": {
+          "description": "One row per Item Group document.",
+          "components": [
+            {
+              "identity_id": "item_group_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Item Group document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "item_group_name",
+            "description": "Item Group Name",
+            "value_description": "Data"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "item_group_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Item Group."
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Item group dimension supplying group names."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "item_identity",
+        "from_node_id": "sql-database:frappe-erp.stock.batch",
+        "from_columns": [
+          "item"
+        ],
+        "to_node_id": "sql-database:frappe-erp.stock.item",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional"
+      },
+      {
+        "edge_id": "e2",
+        "identity_id": "item_group_identity",
+        "from_node_id": "sql-database:frappe-erp.stock.item",
+        "from_columns": [
+          "item_group"
+        ],
+        "to_node_id": "sql-database:frappe-erp.setup.item_group",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional"
+      }
+    ]
+  },
+  "transformation": {
+    "sql": "WITH expired_batches AS (\n  SELECT\n    b.name AS batch_name,\n    b.batch_id,\n    b.item AS item_id,\n    i.item_code,\n    i.item_name,\n    i.item_group AS item_group_id,\n    ig.item_group_name,\n    b.expiry_date,\n    b.batch_qty\n  FROM batch AS b\n  INNER JOIN item AS i\n    ON b.item = i.name\n  INNER JOIN item_group AS ig\n    ON i.item_group = ig.name\n  WHERE COALESCE(i.is_stock_item, 0) = 1\n    AND COALESCE(b.disabled, 0) = 0\n    AND b.expiry_date IS NOT NULL\n    AND b.expiry_date < CURRENT_DATE\n    AND b.batch_qty > 0\n)\nSELECT\n  item_group_id,\n  item_group_name,\n  COUNT(batch_name) AS expired_batch_count,\n  SUM(batch_qty) AS total_expired_batch_qty\nFROM expired_batches\nGROUP BY item_group_id, item_group_name\nORDER BY total_expired_batch_qty DESC",
+    "join_proofs": [
+      {
+        "cte": "expired_batches",
+        "left": "b",
+        "right": "i",
+        "proof": "direct_edge",
+        "edge_id": "e1",
+        "columns": [
+          "batch.item",
+          "item.name"
+        ]
+      },
+      {
+        "cte": "expired_batches",
+        "left": "i",
+        "right": "ig",
+        "proof": "direct_edge",
+        "edge_id": "e2",
+        "columns": [
+          "item.item_group",
+          "item_group.name"
+        ]
+      }
+    ],
+    "param_bindings": [],
+    "cte_grains": [
+      {
+        "cte": "expired_batches",
+        "keys": [
+          "batch_name"
+        ],
+        "description": "One row per expired stocked item batch still holding positive batch quantity on hand."
+      },
+      {
+        "cte": "final",
+        "keys": [
+          "item_group_id"
+        ],
+        "description": "One row per item group ranked by total expired batch quantity descending."
+      }
+    ],
+    "outputs": [
+      {
+        "name": "expired_stocked_batches",
+        "cte": "expired_batches",
+        "grain": [
+          "batch_name"
+        ],
+        "description": "Individual stocked item batches that have passed their expiry date while retaining positive quantity on hand."
+      },
+      {
+        "name": "expired_batch_quantity_by_item_group",
+        "cte": "final",
+        "grain": [
+          "item_group_id"
+        ],
+        "description": "Item groups ranked by largest total expired batch quantity on hand."
+      }
+    ]
+  }
+}

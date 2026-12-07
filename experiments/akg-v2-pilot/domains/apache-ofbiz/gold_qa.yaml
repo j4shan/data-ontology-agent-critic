@@ -1,0 +1,264 @@
+domain: apache-ofbiz
+bundle_version: akg-v2-pilot-1
+pairs:
+  - id: ofbiz-q01
+    solvability: Solvable
+    archetype: composite_key_non_filtering_flag
+    question: >-
+      Which customer order lines have inventory reservation shortfalls where requested stock is
+      unavailable, and at which fulfillment facilities are those ship groups assigned?
+    required_datasets:
+      - sql-database:apache-ofbiz.order.order_item
+      - sql-database:apache-ofbiz.order.order_item_ship_grp_inv_res
+      - sql-database:apache-ofbiz.order.order_item_ship_group
+    required_entities:
+      - order_item_identity
+      - order_item_ship_group_identity
+    required_edges:
+      - from_dataset: sql-database:apache-ofbiz.order.order_item
+        from_columns: [order_id, order_item_seq_id]
+        to_dataset: sql-database:apache-ofbiz.order.order_item_ship_grp_inv_res
+        to_columns: [order_id, order_item_seq_id]
+        identity_id: order_item_identity
+      - from_dataset: sql-database:apache-ofbiz.order.order_item_ship_grp_inv_res
+        from_columns: [order_id, ship_group_seq_id]
+        to_dataset: sql-database:apache-ofbiz.order.order_item_ship_group
+        to_columns: [order_id, ship_group_seq_id]
+        identity_id: order_item_ship_group_identity
+    required_columns:
+      sql-database:apache-ofbiz.order.order_item:
+        - order_id
+        - order_item_seq_id
+        - product_id
+        - quantity
+      sql-database:apache-ofbiz.order.order_item_ship_grp_inv_res:
+        - order_id
+        - order_item_seq_id
+        - ship_group_seq_id
+        - quantity_not_available
+      sql-database:apache-ofbiz.order.order_item_ship_group:
+        - order_id
+        - ship_group_seq_id
+        - facility_id
+    expected_join_proof_kinds: [direct_edge]
+    notes: Requires verified repair of order_item_ship_group.grain in prepared_yaml.
+
+  - id: ofbiz-q02
+    solvability: Solvable
+    archetype: reconciliation_outer_join_coalesce
+    question: >-
+      For each stocked inventory item record, where does the current on-hand quantity disagree with
+      the cumulative sum of its inventory detail adjustments?
+    required_datasets:
+      - sql-database:apache-ofbiz.product.inventory_item
+      - sql-database:apache-ofbiz.product.inventory_item_detail
+    required_entities:
+      - inventory_item_identity
+    required_edges:
+      - from_dataset: sql-database:apache-ofbiz.product.inventory_item
+        from_columns: [inventory_item_id]
+        to_dataset: sql-database:apache-ofbiz.product.inventory_item_detail
+        to_columns: [inventory_item_id]
+        identity_id: inventory_item_identity
+    required_columns:
+      sql-database:apache-ofbiz.product.inventory_item:
+        - inventory_item_id
+        - quantity_on_hand_total
+      sql-database:apache-ofbiz.product.inventory_item_detail:
+        - inventory_item_id
+        - quantity_on_hand_diff
+    expected_join_proof_kinds: [direct_edge]
+    notes: Tests LEFT JOIN + COALESCE(SUM(quantity_on_hand_diff), 0) reconciliation.
+
+  - id: ofbiz-q03
+    solvability: Solvable
+    archetype: multi_role_fk_disambiguation
+    question: >-
+      Which payments have not been fully applied to invoices, comparing each payment's face amount
+      against the total amount applied across its payment applications?
+    required_datasets:
+      - sql-database:apache-ofbiz.accounting.payment
+      - sql-database:apache-ofbiz.accounting.payment_application
+    required_entities:
+      - payment_identity
+    required_edges:
+      - from_dataset: sql-database:apache-ofbiz.accounting.payment
+        from_columns: [payment_id]
+        to_dataset: sql-database:apache-ofbiz.accounting.payment_application
+        to_columns: [payment_id]
+        identity_id: payment_identity
+    required_columns:
+      sql-database:apache-ofbiz.accounting.payment:
+        - payment_id
+        - amount
+      sql-database:apache-ofbiz.accounting.payment_application:
+        - payment_id
+        - amount_applied
+    expected_join_proof_kinds: [direct_edge]
+    notes: Must select payment_id rather than to_payment_id and preserve unapplied payments via LEFT JOIN.
+
+  - id: ofbiz-q04
+    solvability: Solvable
+    archetype: multi_grain_nested_boolean_conditional_agg
+    question: >-
+      Which unposted accounting transactions reference either an invoice or a shipment, and across
+      those unposted transactions, which general ledger accounts are out of balance between total
+      debits and total credits?
+    required_datasets:
+      - sql-database:apache-ofbiz.accounting.acctg_trans
+      - sql-database:apache-ofbiz.accounting.acctg_trans_entry
+    required_entities:
+      - acctg_trans_identity
+    required_edges:
+      - from_dataset: sql-database:apache-ofbiz.accounting.acctg_trans
+        from_columns: [acctg_trans_id]
+        to_dataset: sql-database:apache-ofbiz.accounting.acctg_trans_entry
+        to_columns: [acctg_trans_id]
+        identity_id: acctg_trans_identity
+    required_columns:
+      sql-database:apache-ofbiz.accounting.acctg_trans:
+        - acctg_trans_id
+        - is_posted
+        - invoice_id
+        - shipment_id
+      sql-database:apache-ofbiz.accounting.acctg_trans_entry:
+        - acctg_trans_id
+        - gl_account_id
+        - debit_credit_flag
+        - amount
+    expected_join_proof_kinds: [direct_edge]
+    notes: Tests multi-grain outputs[] ([acctg_trans_id] + [gl_account_id]), nested AND/OR, conditional SUM.
+
+  - id: ofbiz-q05
+    solvability: Solvable
+    archetype: multi_part_anti_join_trap_avoidance
+    question: >-
+      Which manufacturing production runs produced fewer units than planned, and which of those
+      short runs also lack a finished-good output specification?
+    required_datasets:
+      - sql-database:apache-ofbiz.workeffort.work_effort
+      - sql-database:apache-ofbiz.workeffort.work_effort_good_standard
+    required_entities:
+      - work_effort_identity
+    required_edges:
+      - from_dataset: sql-database:apache-ofbiz.workeffort.work_effort
+        from_columns: [work_effort_id]
+        to_dataset: sql-database:apache-ofbiz.workeffort.work_effort_good_standard
+        to_columns: [work_effort_id]
+        identity_id: work_effort_identity
+    required_columns:
+      sql-database:apache-ofbiz.workeffort.work_effort:
+        - work_effort_id
+        - work_effort_type_id
+        - quantity_to_produce
+        - quantity_produced
+      sql-database:apache-ofbiz.workeffort.work_effort_good_standard:
+        - work_effort_id
+        - work_effort_good_std_type_id
+    expected_join_proof_kinds: [direct_edge]
+    notes: Tests LEFT JOIN + flag/multi-output so Part A is preserved while flagging Part B; uses :param for domain codes.
+
+  - id: ofbiz-q06
+    solvability: Solvable
+    archetype: fulfillment_composite_outer_join
+    question: >-
+      Which outbound shipments have missed their estimated ship date, and which of their shipment
+      line items either have no warehouse issuance recorded or have total issued quantity below the
+      planned shipment item quantity?
+    required_datasets:
+      - sql-database:apache-ofbiz.shipment.shipment
+      - sql-database:apache-ofbiz.shipment.shipment_item
+      - sql-database:apache-ofbiz.shipment.item_issuance
+    required_entities:
+      - shipment_identity
+      - shipment_item_identity
+    required_edges:
+      - from_dataset: sql-database:apache-ofbiz.shipment.shipment
+        from_columns: [shipment_id]
+        to_dataset: sql-database:apache-ofbiz.shipment.shipment_item
+        to_columns: [shipment_id]
+        identity_id: shipment_identity
+      - from_dataset: sql-database:apache-ofbiz.shipment.shipment_item
+        from_columns: [shipment_id, shipment_item_seq_id]
+        to_dataset: sql-database:apache-ofbiz.shipment.item_issuance
+        to_columns: [shipment_id, shipment_item_seq_id]
+        identity_id: shipment_item_identity
+    required_columns:
+      sql-database:apache-ofbiz.shipment.shipment:
+        - shipment_id
+        - shipment_type_id
+        - estimated_ship_date
+      sql-database:apache-ofbiz.shipment.shipment_item:
+        - shipment_id
+        - shipment_item_seq_id
+        - quantity
+      sql-database:apache-ofbiz.shipment.item_issuance:
+        - shipment_id
+        - shipment_item_seq_id
+        - quantity
+    expected_join_proof_kinds: [direct_edge]
+    notes: Tests composite (shipment_id, shipment_item_seq_id) join + LEFT JOIN + COALESCE + quantity collision aliasing.
+
+  - id: ofbiz-q07
+    solvability: Insolvable
+    archetype: ablated_link_hub_trap
+    question: >-
+      Which customer requests have been converted into sales quote line items, and what is the
+      total quoted value per customer request?
+    root_cause_kind: missing_link
+    target_datasets:
+      - sql-database:apache-ofbiz.order.cust_request
+      - sql-database:apache-ofbiz.order.quote_item
+    trap_identities:
+      - party_identity
+      - product_identity
+      - status_item_identity
+    diagnosis_keywords: [cust_request, quote_item, quote, link, missing, party, product]
+    notes: >-
+      Controlled ablation removed cust_request_identity, cust_request_item_identity, and their
+      columns from quote_item. Only hub/coincidence paths via party/product/status remain.
+
+  - id: ofbiz-q08
+    solvability: Insolvable
+    archetype: injected_unknown_multiplicity_sum
+    question: >-
+      For each sales invoice that is past due and unpaid, what is the total open invoice line value
+      broken down by invoice and invoice item type?
+    root_cause_kind: metadata_unknown
+    target_datasets:
+      - sql-database:apache-ofbiz.accounting.invoice
+      - sql-database:apache-ofbiz.accounting.invoice_item
+    diagnosis_keywords: [invoice, invoice_item, unknown, multiplicity, unique, fan-out]
+    notes: >-
+      Targeted unknown injection set invoice.invoice_id (invoice_identity) unique=unknown, making
+      invoice_item->invoice multiplicity unknown upstream of additive SUM().
+
+  - id: ofbiz-q09
+    solvability: Insolvable
+    archetype: injected_unknown_grain_sum
+    question: >-
+      Which destination facilities and return reasons have the largest total returned merchandise
+      value across customer return items?
+    root_cause_kind: metadata_unknown
+    target_datasets:
+      - sql-database:apache-ofbiz.order.return_header
+      - sql-database:apache-ofbiz.order.return_item
+    diagnosis_keywords: [return_item, grain, unknown, sum, aggregate]
+    notes: >-
+      Targeted unknown injection set return_item.grain=unknown upstream of additive
+      SUM(return_quantity * return_price) joined with return_header.
+
+  - id: ofbiz-q10
+    solvability: Insolvable
+    archetype: missing_business_concept
+    question: >-
+      Which warehouse facilities have the highest carbon footprint per shipped unit and the highest
+      cold-chain temperature excursion count across outbound shipments?
+    root_cause_kind: missing_concept
+    target_datasets:
+      - sql-database:apache-ofbiz.product.facility
+      - sql-database:apache-ofbiz.shipment.shipment
+    diagnosis_keywords: [carbon, footprint, temperature, excursion, cold-chain, missing, absent]
+    notes: >-
+      facility and shipment exist as realistic distractors; carbon footprint and cold-chain
+      temperature excursion telemetry do not exist anywhere in the catalog.

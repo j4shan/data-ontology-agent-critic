@@ -1,0 +1,294 @@
+{
+  "status": "draft",
+  "resolution": "resolved",
+  "question": "Which suppliers currently carry unpaid purchase invoices past their due date, and which of those suppliers are currently placed on payment hold?",
+  "objective": "Identify suppliers with submitted overdue unpaid purchase invoices and flag which of those suppliers are currently on payment hold.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "purchase_invoice_identity",
+        "name": "Purchase Invoice",
+        "description": "Identity of the Purchase Invoice document. The name column holds the complete population. A bill from a supplier for what you bought.",
+        "usage": {
+          "role": "subject",
+          "note": "Supplier billing records carrying due dates and unpaid outstanding payable balances."
+        }
+      },
+      {
+        "identity_id": "supplier_identity",
+        "name": "Supplier",
+        "description": "Identity of the Supplier document. The name column holds the complete population. A company or person you buy goods or services from.",
+        "usage": {
+          "role": "dimension",
+          "note": "Vendor master entity carrying supplier names and payment hold status."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "purchase_invoice_identity",
+        "to_identity_id": "supplier_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.purchase_invoice"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X1",
+          "descriptions": [
+            "Purchase Invoice buys from Supplier."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each purchase invoice belongs to the supplier being billed."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:frappe-erp.accounts.purchase_invoice",
+        "qualified_name": "frappe-erp.accounts.purchase_invoice",
+        "descriptor": {
+          "display_name": "Purchase Invoice",
+          "description": "A bill from a supplier for what you bought.",
+          "synonyms": [
+            "tabPurchase Invoice"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabPurchase Invoice"
+          }
+        },
+        "grain": {
+          "description": "One row per Purchase Invoice document.",
+          "components": [
+            {
+              "identity_id": null,
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Purchase Invoice document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "supplier",
+            "description": "Supplier"
+          },
+          {
+            "name": "due_date",
+            "description": "Due Date",
+            "value_description": "Date"
+          },
+          {
+            "name": "is_return",
+            "description": "Is Return (Debit Note)",
+            "value_description": "Check"
+          },
+          {
+            "name": "outstanding_amount",
+            "description": "Outstanding Amount",
+            "value_description": "Currency"
+          },
+          {
+            "name": "docstatus",
+            "description": "Document status: 0 is Draft, 1 is Submitted, and 2 is Cancelled.",
+            "value_description": "Int"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "purchase_invoice_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Purchase Invoice."
+          },
+          {
+            "identity_id": "supplier_identity",
+            "dataset_columns": [
+              "supplier"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to a Supplier document."
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Payables invoice table supplying overdue unpaid balances per supplier."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.buying.supplier",
+        "qualified_name": "frappe-erp.buying.supplier",
+        "descriptor": {
+          "display_name": "Supplier",
+          "description": "A company or person you buy goods or services from.",
+          "tags": [
+            "buying",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabSupplier"
+          }
+        },
+        "grain": {
+          "description": "One row per Supplier document.",
+          "components": [
+            {
+              "identity_id": "supplier_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Supplier document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "supplier_name",
+            "description": "Supplier Name",
+            "value_description": "Data"
+          },
+          {
+            "name": "on_hold",
+            "description": "Block Supplier. When enabled, transactions with this supplier will be blocked based on the Hold Type below",
+            "value_description": "Check"
+          },
+          {
+            "name": "hold_type",
+            "description": "Hold Type",
+            "value_description": "All, Invoices, Payments"
+          },
+          {
+            "name": "release_date",
+            "description": "Release Date. Leave blank if the Supplier is blocked indefinitely"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "supplier_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Supplier."
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Supplier master table holding supplier names and payment hold flags."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "supplier_identity",
+        "from_node_id": "sql-database:frappe-erp.accounts.purchase_invoice",
+        "from_columns": [
+          "supplier"
+        ],
+        "to_node_id": "sql-database:frappe-erp.buying.supplier",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional"
+      }
+    ]
+  },
+  "transformation": {
+    "sql": "WITH overdue_unpaid_invoices AS (\n  SELECT\n    pi.name AS invoice_id,\n    pi.supplier AS supplier_id,\n    pi.due_date,\n    pi.outstanding_amount\n  FROM purchase_invoice AS pi\n  WHERE pi.docstatus = 1\n    AND COALESCE(pi.is_return, 0) = 0\n    AND pi.outstanding_amount > 0\n    AND pi.due_date < CURRENT_DATE\n),\nsupplier_overdue_summary AS (\n  SELECT\n    supplier_id,\n    COUNT(invoice_id) AS overdue_unpaid_invoice_count,\n    SUM(outstanding_amount) AS total_overdue_outstanding,\n    MIN(due_date) AS earliest_overdue_due_date\n  FROM overdue_unpaid_invoices\n  GROUP BY supplier_id\n)\nSELECT\n  sos.supplier_id,\n  s.supplier_name,\n  sos.overdue_unpaid_invoice_count,\n  sos.total_overdue_outstanding,\n  sos.earliest_overdue_due_date,\n  s.on_hold,\n  s.hold_type,\n  s.release_date,\n  CASE\n    WHEN COALESCE(s.on_hold, 0) = 1\n      AND s.hold_type IN ('Payments', 'All')\n      AND (s.release_date IS NULL OR s.release_date >= CURRENT_DATE)\n    THEN 1\n    ELSE 0\n  END AS is_on_payment_hold\nFROM supplier_overdue_summary AS sos\nINNER JOIN supplier AS s\n  ON sos.supplier_id = s.name\nORDER BY sos.total_overdue_outstanding DESC",
+    "join_proofs": [
+      {
+        "cte": "final",
+        "left": "sos",
+        "right": "s",
+        "proof": "direct_edge",
+        "edge_id": "e1",
+        "columns": [
+          "purchase_invoice.supplier",
+          "supplier.name"
+        ]
+      }
+    ],
+    "param_bindings": [],
+    "cte_grains": [
+      {
+        "cte": "overdue_unpaid_invoices",
+        "keys": [
+          "invoice_id"
+        ],
+        "description": "One row per submitted non-return purchase invoice that is unpaid and past its due date."
+      },
+      {
+        "cte": "supplier_overdue_summary",
+        "keys": [
+          "supplier_id"
+        ],
+        "description": "One row per supplier aggregating overdue unpaid purchase invoices."
+      },
+      {
+        "cte": "final",
+        "keys": [
+          "supplier_id"
+        ],
+        "description": "Suppliers with overdue unpaid purchase invoices enriched with active payment hold status."
+      }
+    ],
+    "outputs": [
+      {
+        "name": "overdue_suppliers_with_payment_hold",
+        "cte": "final",
+        "grain": [
+          "supplier_id"
+        ],
+        "description": "Suppliers carrying overdue unpaid purchase invoices, total overdue balance, and whether each supplier is currently on payment hold."
+      }
+    ]
+  }
+}

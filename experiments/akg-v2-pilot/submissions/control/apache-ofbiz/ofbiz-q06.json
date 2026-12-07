@@ -1,0 +1,685 @@
+{
+  "status": "draft",
+  "resolution": "resolved",
+  "question": "Which outbound shipments have missed their estimated ship date, and which of their shipment line items either have no warehouse issuance recorded or have total issued quantity below the planned shipment item quantity?",
+  "objective": "Identify outbound shipments whose estimated ship date has been missed (either shipped late per shipment_status or still unshipped past estimated_ship_date) and flag their shipment line items with zero or short net warehouse issuance.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "shipment_identity",
+        "name": "Shipment",
+        "description": "Shipment is one shipment from the Apache OFBiz shipment package in the shipment entity group.",
+        "synonyms": [
+          "SHIPMENT"
+        ],
+        "usage": {
+          "role": "subject",
+          "note": "Represents each outbound shipment with its estimated ship date and current status."
+        }
+      },
+      {
+        "identity_id": "shipment_status_identity",
+        "name": "Shipment Status",
+        "synonyms": [
+          "ShipmentStatus",
+          "SHIPMENT_STATUS"
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Tracks timestamped status transitions for each shipment, including when it actually shipped."
+        }
+      },
+      {
+        "identity_id": "shipment_item_identity",
+        "name": "Shipment Item",
+        "description": "Shipment Item is one shipment item from the Apache OFBiz shipment package in the shipment entity group.",
+        "synonyms": [
+          "ShipmentItem",
+          "SHIPMENT_ITEM"
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Represents planned line items and quantities within an outbound shipment."
+        }
+      },
+      {
+        "identity_id": "item_issuance_identity",
+        "name": "Item Issuance",
+        "description": "Item Issuance is one item issuance from the Apache OFBiz issuance package in the shipment entity group.",
+        "synonyms": [
+          "ItemIssuance",
+          "ITEM_ISSUANCE"
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Records warehouse inventory issuances fulfilling individual shipment line items."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "shipment_status_identity",
+        "to_identity_id": "shipment_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.shipment.shipment_status"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "usage": {
+          "note": "Each shipment status history entry records a status timestamp for one shipment."
+        }
+      },
+      {
+        "from_identity_id": "shipment_item_identity",
+        "to_identity_id": "shipment_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.shipment.shipment_item"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X736",
+          "descriptions": [
+            "Shipment Item belongs to Shipment."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each shipment line item belongs to one shipment."
+        }
+      },
+      {
+        "from_identity_id": "item_issuance_identity",
+        "to_identity_id": "shipment_item_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.shipment.item_issuance"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "stated": {
+          "id": "X354",
+          "descriptions": [
+            "Item Issuance uses Shipment Item."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "optional",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each warehouse issuance may fulfill a specific shipment line item."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:apache-ofbiz.shipment.shipment",
+        "qualified_name": "apache-ofbiz.shipment.shipment",
+        "descriptor": {
+          "display_name": "Shipment",
+          "description": "Physical table shipment holding one row per Shipment in the shipment entity group."
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "shipment"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "identity_id": "shipment_identity",
+              "dataset_columns": [
+                "shipment_id"
+              ],
+              "description": "Primary key of Shipment."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "shipment_id",
+            "description": "Shipment Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "shipment_type_id",
+            "description": "Shipment Type Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "status_id",
+            "description": "Status Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "estimated_ship_date",
+            "description": "Estimated Ship Date (date and time).",
+            "value_description": "OFBiz field type date-time."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "shipment_identity",
+            "dataset_columns": [
+              "shipment_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of Shipment.",
+            "entity_expression": [
+              "[shipment_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Shipment header storing shipment type, current status, and estimated ship date."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.shipment.shipment_status",
+        "qualified_name": "apache-ofbiz.shipment.shipment_status",
+        "descriptor": {
+          "display_name": "ShipmentStatus",
+          "description": "Physical table shipment_status holding one row per Shipment Status in the shipment entity group.",
+          "synonyms": [
+            "Shipment Status"
+          ],
+          "tags": [
+            "shipment",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "shipment_status"
+          }
+        },
+        "grain": {
+          "description": "One row per ShipmentStatus.",
+          "components": [
+            {
+              "identity_id": "shipment_status_identity",
+              "dataset_columns": [
+                "shipment_id",
+                "status_id"
+              ],
+              "description": "Primary key of ShipmentStatus."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "shipment_id",
+            "description": "Shipment Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "status_id",
+            "description": "Status Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "status_date",
+            "description": "Status Date (date and time).",
+            "value_description": "OFBiz field type date-time."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "shipment_status_identity",
+            "dataset_columns": [
+              "shipment_id",
+              "status_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of ShipmentStatus.",
+            "entity_expression": [
+              "[shipment_id, status_id]"
+            ]
+          },
+          {
+            "identity_id": "shipment_identity",
+            "dataset_columns": [
+              "shipment_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to Shipment on shipment_id.",
+            "entity_expression": [
+              "[shipment_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Shipment status transition log recording when a shipment reached shipped status."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.shipment.shipment_item",
+        "qualified_name": "apache-ofbiz.shipment.shipment_item",
+        "descriptor": {
+          "display_name": "ShipmentItem",
+          "description": "Physical table shipment_item holding one row per Shipment Item in the shipment entity group.",
+          "synonyms": [
+            "Shipment Item"
+          ],
+          "tags": [
+            "shipment",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "shipment_item"
+          }
+        },
+        "grain": {
+          "description": "One row per ShipmentItem.",
+          "components": [
+            {
+              "identity_id": "shipment_item_identity",
+              "dataset_columns": [
+                "shipment_id",
+                "shipment_item_seq_id"
+              ],
+              "description": "Primary key of ShipmentItem."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "shipment_id",
+            "description": "Shipment Id (identifier)."
+          },
+          {
+            "name": "shipment_item_seq_id",
+            "description": "Shipment Item Seq Id (identifier)."
+          },
+          {
+            "name": "product_id",
+            "description": "Product Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "quantity",
+            "description": "Quantity (fixed-point number).",
+            "value_description": "OFBiz field type fixed-point."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "shipment_item_identity",
+            "dataset_columns": [
+              "shipment_id",
+              "shipment_item_seq_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of ShipmentItem.",
+            "entity_expression": [
+              "[shipment_id, shipment_item_seq_id]"
+            ]
+          },
+          {
+            "identity_id": "shipment_identity",
+            "dataset_columns": [
+              "shipment_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to Shipment on shipment_id.",
+            "entity_expression": [
+              "[shipment_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Planned shipment line items and planned quantities per shipment."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.shipment.item_issuance",
+        "qualified_name": "apache-ofbiz.shipment.item_issuance",
+        "descriptor": {
+          "display_name": "ItemIssuance",
+          "description": "Physical table item_issuance holding one row per Item Issuance in the shipment entity group.",
+          "synonyms": [
+            "Item Issuance"
+          ],
+          "tags": [
+            "shipment",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "item_issuance"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "identity_id": "item_issuance_identity",
+              "dataset_columns": [
+                "item_issuance_id"
+              ],
+              "description": "Primary key of ItemIssuance."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "item_issuance_id",
+            "description": "Item Issuance Id (identifier)."
+          },
+          {
+            "name": "shipment_id",
+            "description": "Shipment Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "shipment_item_seq_id",
+            "description": "Shipment Item Seq Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "quantity",
+            "description": "Quantity (fixed-point number).",
+            "value_description": "OFBiz field type fixed-point."
+          },
+          {
+            "name": "cancel_quantity",
+            "description": "Cancel Quantity (fixed-point number)."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "item_issuance_identity",
+            "dataset_columns": [
+              "item_issuance_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of ItemIssuance.",
+            "entity_expression": [
+              "[item_issuance_id]"
+            ]
+          },
+          {
+            "identity_id": "shipment_item_identity",
+            "dataset_columns": [
+              "shipment_id",
+              "shipment_item_seq_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to ShipmentItem on shipment_id, shipment_item_seq_id.",
+            "entity_expression": [
+              "[shipment_id, shipment_item_seq_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Warehouse item issuance events tracking issued and cancelled quantities per shipment item."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "shipment_identity",
+        "from_node_id": "sql-database:apache-ofbiz.shipment.shipment_status",
+        "from_columns": [
+          "shipment_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.shipment.shipment",
+        "to_columns": [
+          "shipment_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to Shipment on shipment_id.",
+        "to_description": "Primary key of Shipment.",
+        "usage": {
+          "note": "Maps each shipment status history record to its shipment."
+        }
+      },
+      {
+        "edge_id": "e2",
+        "identity_id": "shipment_identity",
+        "from_node_id": "sql-database:apache-ofbiz.shipment.shipment_item",
+        "from_columns": [
+          "shipment_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.shipment.shipment",
+        "to_columns": [
+          "shipment_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to Shipment on shipment_id.",
+        "to_description": "Primary key of Shipment.",
+        "usage": {
+          "note": "Maps each shipment line item to its parent shipment."
+        }
+      },
+      {
+        "edge_id": "e3",
+        "identity_id": "shipment_item_identity",
+        "from_node_id": "sql-database:apache-ofbiz.shipment.item_issuance",
+        "from_columns": [
+          "shipment_id",
+          "shipment_item_seq_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.shipment.shipment_item",
+        "to_columns": [
+          "shipment_id",
+          "shipment_item_seq_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to ShipmentItem on shipment_id, shipment_item_seq_id.",
+        "to_description": "Primary key of ShipmentItem.",
+        "usage": {
+          "note": "Maps each warehouse item issuance to its corresponding shipment line item."
+        }
+      }
+    ]
+  },
+  "transformation": {
+    "sql": "WITH shipped_dates AS (\n  SELECT\n    ss.shipment_id,\n    MIN(ss.status_date) AS actual_ship_date\n  FROM shipment_status AS ss\n  WHERE ss.status_id = :shipped_status_id\n  GROUP BY ss.shipment_id\n),\nmissed_outbound_shipments AS (\n  SELECT\n    s.shipment_id,\n    s.shipment_type_id,\n    s.status_id,\n    s.estimated_ship_date,\n    sd.actual_ship_date\n  FROM shipment AS s\n  LEFT JOIN shipped_dates AS sd\n    ON s.shipment_id = sd.shipment_id\n  WHERE s.shipment_type_id = :outbound_shipment_type_id\n    AND s.estimated_ship_date IS NOT NULL\n    AND (\n      (sd.actual_ship_date IS NOT NULL AND sd.actual_ship_date > s.estimated_ship_date)\n      OR (sd.actual_ship_date IS NULL AND s.status_id <> :cancelled_status_id AND s.estimated_ship_date < :as_of_timestamp)\n    )\n),\nissuance_by_shipment_item AS (\n  SELECT\n    ii.shipment_id,\n    ii.shipment_item_seq_id,\n    COUNT(ii.item_issuance_id) AS issuance_count,\n    SUM(COALESCE(ii.quantity, 0) - COALESCE(ii.cancel_quantity, 0)) AS total_issued_quantity\n  FROM item_issuance AS ii\n  WHERE ii.shipment_id IS NOT NULL\n    AND ii.shipment_item_seq_id IS NOT NULL\n  GROUP BY ii.shipment_id, ii.shipment_item_seq_id\n)\nSELECT\n  mos.shipment_id,\n  si.shipment_item_seq_id,\n  si.product_id,\n  mos.estimated_ship_date,\n  mos.actual_ship_date,\n  si.quantity AS planned_quantity,\n  COALESCE(ibi.issuance_count, 0) AS issuance_count,\n  COALESCE(ibi.total_issued_quantity, 0) AS total_issued_quantity,\n  si.quantity - COALESCE(ibi.total_issued_quantity, 0) AS unissued_shortfall_quantity\nFROM missed_outbound_shipments AS mos\nINNER JOIN shipment_item AS si\n  ON mos.shipment_id = si.shipment_id\nLEFT JOIN issuance_by_shipment_item AS ibi\n  ON si.shipment_id = ibi.shipment_id AND si.shipment_item_seq_id = ibi.shipment_item_seq_id\nWHERE COALESCE(ibi.issuance_count, 0) = 0\n   OR COALESCE(ibi.total_issued_quantity, 0) < COALESCE(si.quantity, 0)\nORDER BY mos.estimated_ship_date, mos.shipment_id, si.shipment_item_seq_id",
+    "join_proofs": [
+      {
+        "cte": "missed_outbound_shipments",
+        "left": "s",
+        "right": "sd",
+        "proof": "direct_edge",
+        "edge_id": "e1",
+        "note": "Left join shipment to pre-aggregated shipped status timestamp on shipment_id."
+      },
+      {
+        "cte": "final",
+        "left": "mos",
+        "right": "si",
+        "proof": "direct_edge",
+        "edge_id": "e2",
+        "note": "Join missed outbound shipments to their planned shipment line items on shipment_id."
+      },
+      {
+        "cte": "final",
+        "left": "si",
+        "right": "ibi",
+        "proof": "direct_edge",
+        "edge_id": "e3",
+        "note": "Left join shipment line items to pre-aggregated warehouse issuances on (shipment_id, shipment_item_seq_id) to retain unissued lines."
+      }
+    ],
+    "param_bindings": [
+      {
+        "param": ":outbound_shipment_type_id",
+        "meaning": "Shipment type code identifying outbound shipments (e.g. SALES_SHIPMENT or OUTGOING_SHIPMENT).",
+        "gap_id": "shipment_type_code_unknown"
+      },
+      {
+        "param": ":shipped_status_id",
+        "meaning": "Shipment status code denoting that the shipment has been shipped (e.g. SHIPMENT_SHIPPED).",
+        "gap_id": "shipment_status_code_unknown"
+      },
+      {
+        "param": ":cancelled_status_id",
+        "meaning": "Shipment status code denoting a cancelled shipment to exclude from overdue unshipped items (e.g. SHIPMENT_CANCELLED).",
+        "gap_id": "shipment_status_code_unknown"
+      },
+      {
+        "param": ":as_of_timestamp",
+        "meaning": "Evaluation timestamp used to determine whether an unshipped shipment has passed its estimated_ship_date."
+      }
+    ],
+    "cte_grains": [
+      {
+        "cte": "shipped_dates",
+        "keys": [
+          "shipment_id"
+        ],
+        "description": "One row per shipment recording the earliest shipped status timestamp."
+      },
+      {
+        "cte": "missed_outbound_shipments",
+        "keys": [
+          "shipment_id"
+        ],
+        "description": "One row per outbound shipment that missed its estimated ship date."
+      },
+      {
+        "cte": "issuance_by_shipment_item",
+        "keys": [
+          "shipment_id",
+          "shipment_item_seq_id"
+        ],
+        "description": "One row per shipment line item summarizing issuance count and net issued quantity."
+      },
+      {
+        "cte": "final",
+        "keys": [
+          "shipment_id",
+          "shipment_item_seq_id"
+        ],
+        "description": "One row per line item of a missed outbound shipment with zero issuance or issued quantity below planned quantity."
+      }
+    ],
+    "outputs": [
+      {
+        "name": "missed_outbound_shipments",
+        "cte": "missed_outbound_shipments",
+        "grain": [
+          "shipment_id"
+        ],
+        "description": "Outbound shipments that missed their estimated ship date."
+      },
+      {
+        "name": "short_or_unissued_shipment_items",
+        "cte": "final",
+        "grain": [
+          "shipment_id",
+          "shipment_item_seq_id"
+        ],
+        "description": "Shipment line items on missed outbound shipments that have no warehouse issuance recorded or total issued quantity below planned quantity."
+      }
+    ]
+  },
+  "gaps": {
+    "shipment_type_code_unknown": {
+      "kind": "domain_unknown",
+      "description": "Catalog metadata for shipment.shipment_type_id does not enumerate literal outbound shipment type codes (and shipment_type has grain: unknown, so it is not joined); parameterized via :outbound_shipment_type_id.",
+      "datasets": [
+        "sql-database:apache-ofbiz.shipment.shipment"
+      ],
+      "columns": [
+        {
+          "node_id": "sql-database:apache-ofbiz.shipment.shipment",
+          "column": "shipment_type_id"
+        }
+      ],
+      "related_catalog_datasets": [
+        "sql-database:apache-ofbiz.shipment.shipment_type"
+      ]
+    },
+    "shipment_status_code_unknown": {
+      "kind": "domain_unknown",
+      "description": "Catalog metadata for shipment.status_id and shipment_status.status_id does not enumerate literal shipped or cancelled status codes; parameterized via :shipped_status_id and :cancelled_status_id.",
+      "datasets": [
+        "sql-database:apache-ofbiz.shipment.shipment",
+        "sql-database:apache-ofbiz.shipment.shipment_status"
+      ],
+      "columns": [
+        {
+          "node_id": "sql-database:apache-ofbiz.shipment.shipment",
+          "column": "status_id"
+        },
+        {
+          "node_id": "sql-database:apache-ofbiz.shipment.shipment_status",
+          "column": "status_id"
+        }
+      ]
+    }
+  }
+}

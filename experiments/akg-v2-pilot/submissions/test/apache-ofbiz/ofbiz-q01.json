@@ -1,0 +1,883 @@
+{
+  "status": "final",
+  "resolution": "resolved",
+  "question": "Which customer order lines have inventory reservation shortfalls where requested stock is unavailable, and at which fulfillment facilities are those ship groups assigned?",
+  "objective": "Identify customer order lines with positive unavailable inventory reservation quantities and report the fulfillment facility assigned to each corresponding ship group.",
+  "graph": {
+    "snapshot": {
+      "api_version": "1",
+      "version": "2026-12-07T05:45:41Z"
+    }
+  },
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "order_item_ship_grp_inv_res_identity",
+        "name": "Order Item Inventory Reservation",
+        "description": "Order Item Inventory Reservation is one order item ship grp inv res from the Apache OFBiz order package in the order entity group.",
+        "synonyms": [
+          "OrderItemShipGrpInvRes",
+          "Order Item Ship Grp Inv Res",
+          "ORDER_ITEM_SHIP_GRP_INV_RES"
+        ],
+        "usage": {
+          "role": "subject",
+          "note": "Inventory reservations capturing requested quantities and unavailable stock shortfalls per order line and ship group."
+        }
+      },
+      {
+        "identity_id": "order_item_identity",
+        "name": "Order Item",
+        "description": "Order Item is one order item from the Apache OFBiz order package in the order entity group.",
+        "synonyms": [
+          "OrderItem",
+          "ORDER_ITEM"
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Customer order lines experiencing inventory reservation shortfalls."
+        }
+      },
+      {
+        "identity_id": "order_header_identity",
+        "name": "Order Header",
+        "description": "Order Header is one order header from the Apache OFBiz order package in the order entity group.",
+        "synonyms": [
+          "OrderHeader",
+          "ORDER_HEADER"
+        ],
+        "usage": {
+          "role": "filter",
+          "note": "Orders used to restrict results to customer sales orders."
+        }
+      },
+      {
+        "identity_id": "order_item_ship_group_identity",
+        "name": "Order Item Ship Group",
+        "description": "Order Item Ship Group is one order item ship group from the Apache OFBiz order package in the order entity group.",
+        "synonyms": [
+          "OrderItemShipGroup",
+          "ORDER_ITEM_SHIP_GROUP"
+        ],
+        "usage": {
+          "role": "bridge",
+          "note": "Order ship groups associating reserved order lines with their assigned fulfillment facility."
+        }
+      },
+      {
+        "identity_id": "facility_identity",
+        "name": "Facility",
+        "description": "Facility is one facility from the Apache OFBiz facility package in the product entity group.",
+        "synonyms": [
+          "FACILITY"
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Fulfillment facilities assigned to ship groups."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "order_item_ship_grp_inv_res_identity",
+        "to_identity_id": "order_item_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.order.order_item_ship_grp_inv_res"
+        ],
+        "multiplicities": [
+          "many:1",
+          "many:many"
+        ],
+        "match_existences": [
+          "always",
+          "unknown"
+        ],
+        "common_dataset_count": 3,
+        "stated": {
+          "id": "X426",
+          "descriptions": [
+            "Order Item Inventory Reservation belongs to Order Item."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional",
+          "unknown_fields": []
+        },
+        "usage": {
+          "note": "Each inventory reservation belongs to one order line."
+        }
+      },
+      {
+        "from_identity_id": "order_item_identity",
+        "to_identity_id": "order_header_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.order.order_item"
+        ],
+        "multiplicities": [
+          "many:1",
+          "many:many"
+        ],
+        "match_existences": [
+          "always",
+          "unknown"
+        ],
+        "common_dataset_count": 28,
+        "stated": {
+          "id": "X388",
+          "descriptions": [
+            "Order Item belongs to Order Header."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional",
+          "unknown_fields": []
+        },
+        "usage": {
+          "note": "Each order line belongs to one order header."
+        }
+      },
+      {
+        "from_identity_id": "order_item_ship_grp_inv_res_identity",
+        "to_identity_id": "order_item_ship_group_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.order.order_item_ship_grp_inv_res"
+        ],
+        "multiplicities": [
+          "many:1",
+          "many:many"
+        ],
+        "match_existences": [
+          "always",
+          "unknown"
+        ],
+        "common_dataset_count": 2,
+        "stated": {
+          "id": "X448",
+          "descriptions": [
+            "Order Item Inventory Reservation belongs to Order Item Ship Group."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional",
+          "unknown_fields": []
+        },
+        "usage": {
+          "note": "Each inventory reservation is assigned to an order ship group."
+        }
+      },
+      {
+        "from_identity_id": "order_item_ship_group_identity",
+        "to_identity_id": "facility_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.order.order_item_ship_group"
+        ],
+        "multiplicities": [
+          "many:1",
+          "many:many"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "common_dataset_count": 2,
+        "stated": {
+          "id": "X191",
+          "descriptions": [
+            "Order Item Ship Group uses Facility."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "optional",
+          "reverse_match_existence": "optional",
+          "unknown_fields": []
+        },
+        "usage": {
+          "note": "Each order ship group may be assigned to one fulfillment facility."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:apache-ofbiz.order.order_item_ship_grp_inv_res",
+        "qualified_name": "apache-ofbiz.order.order_item_ship_grp_inv_res",
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "labels": {},
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "order_item_ship_grp_inv_res"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "inventory_item_id",
+                "order_id",
+                "order_item_seq_id",
+                "ship_group_seq_id"
+              ],
+              "identity_id": "order_item_ship_grp_inv_res_identity",
+              "description": "Primary key of OrderItemShipGrpInvRes."
+            }
+          ],
+          "description": "One row per OrderItemShipGrpInvRes."
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C4108",
+            "name": "inventory_item_id",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C4111",
+            "name": "order_id",
+            "description": "Order Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C4112",
+            "name": "order_item_seq_id",
+            "description": "Order Item Seq Id (identifier)."
+          },
+          {
+            "id": "C4120",
+            "name": "ship_group_seq_id",
+            "description": "Ship Group Seq Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C4115",
+            "name": "quantity",
+            "description": "Quantity (fixed-point number).",
+            "value_description": "OFBiz field type fixed-point."
+          },
+          {
+            "id": "C4116",
+            "name": "quantity_not_available",
+            "description": "Quantity Not Available (fixed-point number).",
+            "value_description": "OFBiz field type fixed-point."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D1391",
+            "identity_id": "order_item_ship_grp_inv_res_identity",
+            "dataset_columns": [
+              "inventory_item_id",
+              "order_id",
+              "order_item_seq_id",
+              "ship_group_seq_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "unknown_fields": [],
+            "description": "Primary key of OrderItemShipGrpInvRes.",
+            "effective_description": "Primary key of OrderItemShipGrpInvRes."
+          },
+          {
+            "id": "D1388",
+            "identity_id": "order_item_identity",
+            "dataset_columns": [
+              "order_id",
+              "order_item_seq_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "unknown_fields": [],
+            "description": "Reference to OrderItem on order_id, order_item_seq_id.",
+            "effective_description": "Reference to OrderItem on order_id, order_item_seq_id."
+          },
+          {
+            "id": "D1390",
+            "identity_id": "order_item_ship_group_identity",
+            "dataset_columns": [
+              "order_id",
+              "ship_group_seq_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": "unknown",
+            "unknown_fields": [
+              "conforms"
+            ],
+            "description": "Reference to OrderItemShipGroup on order_id, ship_group_seq_id.",
+            "effective_description": "Reference to OrderItemShipGroup on order_id, ship_group_seq_id."
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Reservation records storing reserved quantity and quantity_not_available per inventory item, order line, and ship group."
+        },
+        "descriptor": {
+          "description": "Physical table order_item_ship_grp_inv_res holding one row per Order Item Inventory Reservation in the order entity group.",
+          "display_name": "OrderItemShipGrpInvRes",
+          "synonyms": [
+            "Order Item Inventory Reservation",
+            "Order Item Ship Grp Inv Res"
+          ],
+          "tags": []
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.order.order_item",
+        "qualified_name": "apache-ofbiz.order.order_item",
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "labels": {},
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "order_item"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "order_id",
+                "order_item_seq_id"
+              ],
+              "identity_id": "order_item_identity",
+              "description": "Primary key of OrderItem."
+            }
+          ],
+          "description": "One row per OrderItem."
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C3943",
+            "name": "order_id",
+            "description": "Order Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C3945",
+            "name": "order_item_seq_id",
+            "description": "Order Item Seq Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C3951",
+            "name": "product_id",
+            "description": "Product Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C3952",
+            "name": "quantity",
+            "description": "Quantity (fixed-point number).",
+            "value_description": "OFBiz field type fixed-point."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D1308",
+            "identity_id": "order_item_identity",
+            "dataset_columns": [
+              "order_id",
+              "order_item_seq_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "unknown_fields": [],
+            "description": "Primary key of OrderItem.",
+            "effective_description": "Primary key of OrderItem."
+          },
+          {
+            "id": "D1306",
+            "identity_id": "order_header_identity",
+            "dataset_columns": [
+              "order_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "unknown_fields": [],
+            "description": "Reference to OrderHeader on order_id.",
+            "effective_description": "Reference to OrderHeader on order_id."
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Order line records identifying product and ordered quantity."
+        },
+        "descriptor": {
+          "description": "Physical table order_item holding one row per Order Item in the order entity group.",
+          "display_name": "OrderItem",
+          "synonyms": [],
+          "tags": [
+            "order",
+            "ofbiz"
+          ]
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.order.order_header",
+        "qualified_name": "apache-ofbiz.order.order_header",
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "labels": {},
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "order_header"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "order_id"
+              ],
+              "identity_id": null,
+              "description": "Primary key of OrderHeader."
+            }
+          ],
+          "description": ""
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C3891",
+            "name": "order_id",
+            "description": "Order Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C3893",
+            "name": "order_type_id",
+            "description": "Order Type Id (identifier)."
+          },
+          {
+            "id": "C3890",
+            "name": "order_date",
+            "description": "Order Date (date and time).",
+            "value_description": "OFBiz field type date-time."
+          },
+          {
+            "id": "C3900",
+            "name": "status_id",
+            "description": "Status Id (identifier).",
+            "value_description": "OFBiz field type id."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D1289",
+            "identity_id": "order_header_identity",
+            "dataset_columns": [
+              "order_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "unknown_fields": [],
+            "description": "Primary key of OrderHeader.",
+            "effective_description": "Primary key of OrderHeader."
+          }
+        ],
+        "usage": {
+          "role": "filter",
+          "note": "Order header records carrying order_type_id to distinguish customer orders."
+        },
+        "descriptor": {
+          "description": "Physical table order_header holding one row per Order Header in the order entity group.",
+          "display_name": "OrderHeader",
+          "synonyms": [
+            "Order Header"
+          ],
+          "tags": [
+            "order",
+            "ofbiz"
+          ]
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.order.order_item_ship_group",
+        "qualified_name": "apache-ofbiz.order.order_item_ship_group",
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "labels": {},
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "order_item_ship_group"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "order_id",
+                "ship_group_seq_id"
+              ],
+              "identity_id": "order_item_ship_group_identity",
+              "description": ""
+            }
+          ],
+          "description": "One row per OrderItemShipGroup."
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C4084",
+            "name": "order_id",
+            "description": "Order Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C4087",
+            "name": "ship_group_seq_id",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C4078",
+            "name": "facility_id",
+            "description": "Facility Id (identifier).",
+            "value_description": "OFBiz field type id."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D1374",
+            "identity_id": "order_item_ship_group_identity",
+            "dataset_columns": [
+              "order_id",
+              "ship_group_seq_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "unknown_fields": [],
+            "description": "Primary key of OrderItemShipGroup.",
+            "effective_description": "Primary key of OrderItemShipGroup."
+          },
+          {
+            "id": "D1372",
+            "identity_id": "facility_identity",
+            "dataset_columns": [
+              "facility_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "unknown_fields": [
+              "total"
+            ],
+            "description": "Reference to Facility on facility_id.",
+            "effective_description": "Reference to Facility on facility_id."
+          }
+        ],
+        "usage": {
+          "role": "bridge",
+          "note": "Ship group records carrying the assigned fulfillment facility_id."
+        },
+        "descriptor": {
+          "description": "Physical table order_item_ship_group holding one row per Order Item Ship Group in the order entity group.",
+          "display_name": "OrderItemShipGroup",
+          "synonyms": [
+            "Order Item Ship Group"
+          ],
+          "tags": [
+            "order",
+            "ofbiz"
+          ]
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.product.facility",
+        "qualified_name": "apache-ofbiz.product.facility",
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "labels": {},
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "facility"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "facility_id"
+              ],
+              "identity_id": "facility_identity",
+              "description": "Primary key of Facility."
+            }
+          ],
+          "description": "One row per Facility."
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C5650",
+            "name": "facility_id",
+            "description": "Facility Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "id": "C5652",
+            "name": "facility_name",
+            "description": "Facility Name (name).",
+            "value_description": "OFBiz field type name."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D1970",
+            "identity_id": "facility_identity",
+            "dataset_columns": [
+              "facility_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "unknown_fields": [],
+            "description": "Primary key of Facility.",
+            "effective_description": "Primary key of Facility."
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Facility master records supplying facility names."
+        },
+        "descriptor": {
+          "description": "Physical table facility holding one row per Facility in the product entity group.",
+          "display_name": "Facility",
+          "synonyms": [],
+          "tags": [
+            "product",
+            "ofbiz"
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "D1308-D1388",
+        "identity_id": "order_item_identity",
+        "from_node_id": "sql-database:apache-ofbiz.order.order_item_ship_grp_inv_res",
+        "from_definition_id": "D1388",
+        "from_columns": [
+          "order_id",
+          "order_item_seq_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.order.order_item",
+        "to_definition_id": "D1308",
+        "to_columns": [
+          "order_id",
+          "order_item_seq_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to OrderItem on order_id, order_item_seq_id.",
+        "to_description": "Primary key of OrderItem.",
+        "usage": {
+          "note": "Links reservations to their order line."
+        }
+      },
+      {
+        "edge_id": "D1289-D1306",
+        "identity_id": "order_header_identity",
+        "from_node_id": "sql-database:apache-ofbiz.order.order_item",
+        "from_definition_id": "D1306",
+        "from_columns": [
+          "order_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.order.order_header",
+        "to_definition_id": "D1289",
+        "to_columns": [
+          "order_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to OrderHeader on order_id.",
+        "to_description": "Primary key of OrderHeader.",
+        "usage": {
+          "note": "Links order lines to their order header."
+        }
+      },
+      {
+        "edge_id": "D1374-D1390",
+        "identity_id": "order_item_ship_group_identity",
+        "from_node_id": "sql-database:apache-ofbiz.order.order_item_ship_grp_inv_res",
+        "from_definition_id": "D1390",
+        "from_columns": [
+          "order_id",
+          "ship_group_seq_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.order.order_item_ship_group",
+        "to_definition_id": "D1374",
+        "to_columns": [
+          "order_id",
+          "ship_group_seq_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to OrderItemShipGroup on order_id, ship_group_seq_id.",
+        "to_description": "Primary key of OrderItemShipGroup.",
+        "usage": {
+          "note": "Links reservations to their ship group."
+        }
+      },
+      {
+        "edge_id": "D1372-D1970",
+        "identity_id": "facility_identity",
+        "from_node_id": "sql-database:apache-ofbiz.order.order_item_ship_group",
+        "from_definition_id": "D1372",
+        "from_columns": [
+          "facility_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.product.facility",
+        "to_definition_id": "D1970",
+        "to_columns": [
+          "facility_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to Facility on facility_id.",
+        "to_description": "Primary key of Facility.",
+        "usage": {
+          "note": "Links ship groups to their assigned fulfillment facility."
+        }
+      }
+    ]
+  },
+  "transformation": {
+    "sql": "WITH shortfall_reservations AS (\n  SELECT\n    order_id,\n    order_item_seq_id,\n    ship_group_seq_id,\n    SUM(COALESCE(quantity, 0)) AS total_reserved_quantity,\n    SUM(COALESCE(quantity_not_available, 0)) AS total_shortfall_quantity\n  FROM order_item_ship_grp_inv_res\n  GROUP BY order_id, order_item_seq_id, ship_group_seq_id\n  HAVING SUM(COALESCE(quantity_not_available, 0)) > 0\n),\ncustomer_order_lines AS (\n  SELECT\n    oi.order_id,\n    oi.order_item_seq_id,\n    oi.product_id,\n    oi.quantity AS ordered_quantity,\n    oh.order_date,\n    oh.status_id\n  FROM order_item oi\n  INNER JOIN order_header oh\n    ON oi.order_id = oh.order_id\n  WHERE oh.order_type_id = :sales_order_type\n),\nship_group_facilities AS (\n  SELECT\n    sg.order_id,\n    sg.ship_group_seq_id,\n    sg.facility_id,\n    f.facility_name\n  FROM order_item_ship_group sg\n  LEFT JOIN facility f\n    ON sg.facility_id = f.facility_id\n)\nSELECT\n  col.order_id,\n  col.order_item_seq_id,\n  sr.ship_group_seq_id,\n  col.product_id,\n  col.order_date,\n  col.status_id,\n  col.ordered_quantity,\n  sr.total_reserved_quantity,\n  sr.total_shortfall_quantity,\n  sgf.facility_id,\n  sgf.facility_name\nFROM shortfall_reservations sr\nINNER JOIN customer_order_lines col\n  ON sr.order_id = col.order_id\n AND sr.order_item_seq_id = col.order_item_seq_id\nLEFT JOIN ship_group_facilities sgf\n  ON sr.order_id = sgf.order_id\n AND sr.ship_group_seq_id = sgf.ship_group_seq_id",
+    "join_proofs": [
+      {
+        "cte": "customer_order_lines",
+        "left": "oi",
+        "right": "oh",
+        "proof": "direct_edge",
+        "edge_id": "D1289-D1306",
+        "note": "Many-to-one FK from order_item to order_header on order_id."
+      },
+      {
+        "cte": "ship_group_facilities",
+        "left": "sg",
+        "right": "f",
+        "proof": "direct_edge",
+        "edge_id": "D1372-D1970",
+        "note": "Many-to-one FK from order_item_ship_group to facility on facility_id."
+      },
+      {
+        "cte": "final",
+        "left": "sr",
+        "right": "col",
+        "proof": "direct_edge",
+        "edge_id": "D1308-D1388",
+        "note": "Many-to-one FK from order_item_ship_grp_inv_res to order_item on (order_id, order_item_seq_id)."
+      },
+      {
+        "cte": "final",
+        "left": "sr",
+        "right": "sgf",
+        "proof": "direct_edge",
+        "edge_id": "D1374-D1390",
+        "note": "Many-to-one FK from order_item_ship_grp_inv_res to order_item_ship_group on (order_id, ship_group_seq_id)."
+      }
+    ],
+    "param_bindings": [
+      {
+        "param": "sales_order_type",
+        "meaning": "Order type code identifying customer sales orders in order_header.order_type_id.",
+        "gap_id": "sales_order_type_code"
+      }
+    ],
+    "cte_grains": [
+      {
+        "cte": "shortfall_reservations",
+        "keys": [
+          "order_id",
+          "order_item_seq_id",
+          "ship_group_seq_id"
+        ],
+        "description": "One row per order line and ship group with aggregated reservation shortfalls."
+      },
+      {
+        "cte": "customer_order_lines",
+        "keys": [
+          "order_id",
+          "order_item_seq_id"
+        ],
+        "description": "One row per customer sales order line."
+      },
+      {
+        "cte": "ship_group_facilities",
+        "keys": [
+          "order_id",
+          "ship_group_seq_id"
+        ],
+        "description": "One row per order ship group with its assigned facility."
+      },
+      {
+        "cte": "final",
+        "keys": [
+          "order_id",
+          "order_item_seq_id",
+          "ship_group_seq_id"
+        ],
+        "description": "One row per customer order line and ship group having an inventory reservation shortfall."
+      }
+    ],
+    "outputs": [
+      {
+        "name": "order_line_reservation_shortfalls",
+        "cte": "final",
+        "grain": [
+          "order_id",
+          "order_item_seq_id",
+          "ship_group_seq_id"
+        ],
+        "description": "Customer order lines with unavailable stock shortfalls and their assigned ship-group fulfillment facilities."
+      }
+    ]
+  },
+  "gaps": {
+    "sales_order_type_code": {
+      "kind": "domain_unknown",
+      "description": "Catalog metadata for order_header.order_type_id does not enumerate exact code literals for customer sales orders; parameterized as :sales_order_type.",
+      "datasets": [
+        "sql-database:apache-ofbiz.order.order_header"
+      ],
+      "columns": [
+        {
+          "node_id": "sql-database:apache-ofbiz.order.order_header",
+          "column": "order_type_id"
+        }
+      ]
+    }
+  }
+}

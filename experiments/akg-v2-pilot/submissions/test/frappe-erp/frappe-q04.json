@@ -1,0 +1,511 @@
+{
+  "status": "final",
+  "resolution": "resolved",
+  "question": "For expense accounts and cost centers, how do total debits and credits from cancelled general ledger entries compare against non-cancelled general ledger entries, ranked by cancelled volume?",
+  "objective": "Compare total debits, total credits, and combined debit-plus-credit volume of cancelled versus non-cancelled general ledger entries for expense accounts across cost centers, ranked by cancelled volume descending.",
+  "graph": {
+    "snapshot": {
+      "api_version": "1",
+      "version": "2026-12-07T05:45:39Z"
+    }
+  },
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "gl_entry_identity",
+        "name": "GL Entry",
+        "description": "Identity of the GL Entry document. The name column holds the complete population.",
+        "synonyms": [],
+        "usage": {
+          "role": "subject",
+          "note": "Primary general ledger posting ledger supplying debit, credit, and cancellation status."
+        }
+      },
+      {
+        "identity_id": "account_identity",
+        "name": "Account",
+        "description": "Identity of the Account document. The name column holds the complete population. A ledger in your chart of accounts that entries are posted to.",
+        "synonyms": [],
+        "usage": {
+          "role": "dimension",
+          "note": "Chart-of-accounts dimension used to filter to expense accounts and label account groupings."
+        }
+      },
+      {
+        "identity_id": "cost_center_identity",
+        "name": "Cost Center",
+        "description": "Identity of the Cost Center document. The name column holds the complete population. A part of your business you track income and expenses for, like a branch or product line.",
+        "synonyms": [],
+        "usage": {
+          "role": "dimension",
+          "note": "Organizational cost center dimension for grouping general ledger debit and credit totals."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "gl_entry_identity",
+        "to_identity_id": "account_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.gl_entry"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "common_dataset_count": 1,
+        "stated": {
+          "id": "X14",
+          "descriptions": [
+            "GL Entry posts to Account."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional",
+          "unknown_fields": []
+        },
+        "usage": {
+          "note": "Each general ledger entry posts to one ledger account."
+        }
+      },
+      {
+        "from_identity_id": "gl_entry_identity",
+        "to_identity_id": "cost_center_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.gl_entry"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "common_dataset_count": 1,
+        "stated": {
+          "id": "X141",
+          "descriptions": [
+            "GL Entry charges Cost Center."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "optional",
+          "reverse_match_existence": "optional",
+          "unknown_fields": []
+        },
+        "usage": {
+          "note": "General ledger entries optionally charge a cost center."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:frappe-erp.accounts.gl_entry",
+        "qualified_name": "frappe-erp.accounts.gl_entry",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabGL Entry"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "gl_entry_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per GL Entry document."
+        },
+        "descriptor": {
+          "display_name": "GL Entry",
+          "description": "The GL Entry document in the Accounts module.",
+          "synonyms": [
+            "tabGL Entry"
+          ],
+          "tags": [
+            "accounts",
+            "erpnext"
+          ]
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C954",
+            "name": "name",
+            "description": "Primary key of the GL Entry document.",
+            "value_description": "Data",
+            "synonyms": [
+              "ID"
+            ]
+          },
+          {
+            "id": "C928",
+            "name": "account",
+            "description": "Account",
+            "value_description": "Link",
+            "synonyms": []
+          },
+          {
+            "id": "C934",
+            "name": "cost_center",
+            "description": "Cost Center",
+            "value_description": "Link",
+            "synonyms": []
+          },
+          {
+            "id": "C940",
+            "name": "debit",
+            "description": "Debit Amount",
+            "value_description": "",
+            "synonyms": []
+          },
+          {
+            "id": "C936",
+            "name": "credit",
+            "description": "Credit Amount",
+            "value_description": "Currency",
+            "synonyms": []
+          },
+          {
+            "id": "C950",
+            "name": "is_cancelled",
+            "description": "Is Cancelled",
+            "value_description": "Check",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D318",
+            "identity_id": "gl_entry_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of GL Entry.",
+            "effective_description": "Primary key and complete population of GL Entry.",
+            "unknown_fields": []
+          },
+          {
+            "id": "D308",
+            "identity_id": "account_identity",
+            "dataset_columns": [
+              "account"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "entity_expression": [
+              "[account]"
+            ],
+            "description": "Reference to a Account document.",
+            "effective_description": "Reference to a Account document.",
+            "unknown_fields": [
+              "total"
+            ]
+          },
+          {
+            "id": "D310",
+            "identity_id": "cost_center_identity",
+            "dataset_columns": [
+              "cost_center"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "entity_expression": [
+              "[cost_center]"
+            ],
+            "description": "Reference to a Cost Center document.",
+            "effective_description": "Reference to a Cost Center document.",
+            "unknown_fields": [
+              "total"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Primary general ledger fact table containing debit, credit, cancellation flag, account, and cost center."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.accounts.account",
+        "qualified_name": "frappe-erp.accounts.account",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabAccount"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "account_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per Account document."
+        },
+        "descriptor": {
+          "display_name": "Account",
+          "description": "A ledger in your chart of accounts that entries are posted to.",
+          "synonyms": [
+            "tabAccount"
+          ],
+          "tags": [
+            "accounts",
+            "erpnext"
+          ]
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C18",
+            "name": "name",
+            "description": "Primary key of the Account document.",
+            "value_description": "Data",
+            "synonyms": []
+          },
+          {
+            "id": "C3",
+            "name": "account_name",
+            "description": "Account Name",
+            "value_description": "Data",
+            "synonyms": []
+          },
+          {
+            "id": "C24",
+            "name": "root_type",
+            "description": "Root Type",
+            "value_description": "Asset, Liability, Income, Expense, Equity",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D2",
+            "identity_id": "account_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Account.",
+            "effective_description": "Primary key and complete population of Account.",
+            "unknown_fields": []
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Account dimension providing root_type to filter to Expense accounts and display account_name."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.accounts.cost_center",
+        "qualified_name": "frappe-erp.accounts.cost_center",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabCost Center"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "cost_center_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per Cost Center document."
+        },
+        "descriptor": {
+          "display_name": "Cost Center",
+          "description": "A part of your business you track income and expenses for, like a branch or product line.",
+          "synonyms": [
+            "tabCost Center"
+          ],
+          "tags": []
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C649",
+            "name": "name",
+            "description": "Primary key of the Cost Center document.",
+            "value_description": "Data",
+            "synonyms": [
+              "ID"
+            ]
+          },
+          {
+            "id": "C639",
+            "name": "cost_center_name",
+            "description": "Cost Center Name",
+            "value_description": "Data",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D206",
+            "identity_id": "cost_center_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Cost Center.",
+            "effective_description": "Primary key and complete population of Cost Center.",
+            "unknown_fields": []
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Cost Center master dimension providing cost center names."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "D2-D308",
+        "identity_id": "account_identity",
+        "from_node_id": "sql-database:frappe-erp.accounts.gl_entry",
+        "from_definition_id": "D308",
+        "from_columns": [
+          "account"
+        ],
+        "to_node_id": "sql-database:frappe-erp.accounts.account",
+        "to_definition_id": "D2",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to a Account document.",
+        "to_description": "Primary key and complete population of Account."
+      },
+      {
+        "edge_id": "D206-D310",
+        "identity_id": "cost_center_identity",
+        "from_node_id": "sql-database:frappe-erp.accounts.gl_entry",
+        "from_definition_id": "D310",
+        "from_columns": [
+          "cost_center"
+        ],
+        "to_node_id": "sql-database:frappe-erp.accounts.cost_center",
+        "to_definition_id": "D206",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to a Cost Center document.",
+        "to_description": "Primary key and complete population of Cost Center."
+      }
+    ]
+  },
+  "transformation": {
+    "sql": "WITH expense_gl_entries AS (\n  SELECT\n    gl.name AS gl_entry_id,\n    gl.account,\n    a.account_name,\n    gl.cost_center,\n    COALESCE(cc.cost_center_name, gl.cost_center) AS cost_center_name,\n    COALESCE(gl.is_cancelled, 0) AS is_cancelled,\n    COALESCE(gl.debit, 0) AS debit,\n    COALESCE(gl.credit, 0) AS credit\n  FROM gl_entry AS gl\n  INNER JOIN account AS a\n    ON gl.account = a.name\n  LEFT JOIN cost_center AS cc\n    ON gl.cost_center = cc.name\n  WHERE a.root_type = 'Expense'\n),\naccount_cost_center_comparison AS (\n  SELECT\n    account,\n    account_name,\n    cost_center,\n    cost_center_name,\n    COUNT(CASE WHEN is_cancelled = 1 THEN gl_entry_id END) AS cancelled_entry_count,\n    SUM(CASE WHEN is_cancelled = 1 THEN debit ELSE 0 END) AS cancelled_debit,\n    SUM(CASE WHEN is_cancelled = 1 THEN credit ELSE 0 END) AS cancelled_credit,\n    SUM(CASE WHEN is_cancelled = 1 THEN debit + credit ELSE 0 END) AS cancelled_volume,\n    COUNT(CASE WHEN is_cancelled = 0 THEN gl_entry_id END) AS non_cancelled_entry_count,\n    SUM(CASE WHEN is_cancelled = 0 THEN debit ELSE 0 END) AS non_cancelled_debit,\n    SUM(CASE WHEN is_cancelled = 0 THEN credit ELSE 0 END) AS non_cancelled_credit,\n    SUM(CASE WHEN is_cancelled = 0 THEN debit + credit ELSE 0 END) AS non_cancelled_volume\n  FROM expense_gl_entries\n  GROUP BY\n    account,\n    account_name,\n    cost_center,\n    cost_center_name\n)\nSELECT\n  account,\n  account_name,\n  cost_center,\n  cost_center_name,\n  cancelled_entry_count,\n  cancelled_debit,\n  cancelled_credit,\n  cancelled_volume,\n  non_cancelled_entry_count,\n  non_cancelled_debit,\n  non_cancelled_credit,\n  non_cancelled_volume,\n  cancelled_volume / NULLIF(non_cancelled_volume, 0) AS cancelled_to_non_cancelled_volume_ratio\nFROM account_cost_center_comparison\nORDER BY cancelled_volume DESC, cancelled_debit DESC",
+    "join_proofs": [
+      {
+        "cte": "expense_gl_entries",
+        "left": "gl",
+        "right": "a",
+        "proof": "direct_edge",
+        "edge_id": "D2-D308",
+        "note": "Many-to-one link from GL Entry to Account to filter to Expense root_type accounts."
+      },
+      {
+        "cte": "expense_gl_entries",
+        "left": "gl",
+        "right": "cc",
+        "proof": "direct_edge",
+        "edge_id": "D206-D310",
+        "note": "Many-to-one optional link from GL Entry to Cost Center; LEFT JOIN preserves entries without a cost center."
+      }
+    ],
+    "param_bindings": [],
+    "cte_grains": [
+      {
+        "cte": "expense_gl_entries",
+        "keys": [
+          "gl_entry_id"
+        ],
+        "description": "One row per general ledger entry posted to an Expense account."
+      },
+      {
+        "cte": "account_cost_center_comparison",
+        "keys": [
+          "account",
+          "cost_center"
+        ],
+        "description": "One row per expense account and cost center comparing cancelled vs non-cancelled debits, credits, and volume."
+      },
+      {
+        "cte": "final",
+        "keys": [
+          "account",
+          "cost_center"
+        ],
+        "description": "Expense account and cost center cancelled vs non-cancelled comparison ranked by cancelled volume descending."
+      }
+    ],
+    "outputs": [
+      {
+        "name": "expense_gl_cancelled_vs_non_cancelled",
+        "cte": "final",
+        "grain": [
+          "account",
+          "cost_center"
+        ],
+        "description": "Comparison of cancelled and non-cancelled GL debits, credits, and volume by expense account and cost center, ranked by cancelled volume."
+      }
+    ]
+  }
+}

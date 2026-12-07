@@ -1,0 +1,281 @@
+domain: frappe-erp
+bundle_version: akg-v2-pilot-1
+pairs:
+  - id: frappe-q01
+    solvability: Solvable
+    archetype: star_concentration_ranking
+    question: >-
+      Which customer groups and companies have the largest overdue unpaid receivables on sales
+      invoices, and what share of each group's total billed invoice amount remains unpaid?
+    required_datasets:
+      - sql-database:frappe-erp.accounts.sales_invoice
+      - sql-database:frappe-erp.selling.customer
+    required_entities:
+      - sales_invoice_identity
+      - customer_identity
+    required_edges:
+      - from_dataset: sql-database:frappe-erp.accounts.sales_invoice
+        from_columns: [customer]
+        to_dataset: sql-database:frappe-erp.selling.customer
+        to_columns: [name]
+        identity_id: customer_identity
+    required_columns:
+      sql-database:frappe-erp.accounts.sales_invoice:
+        - customer
+        - company
+        - due_date
+        - grand_total
+        - outstanding_amount
+      sql-database:frappe-erp.selling.customer:
+        - name
+        - customer_group
+    expected_join_proof_kinds: [direct_edge]
+    notes: Requires verified repair of sales_invoice.grain in prepared_yaml.
+
+  - id: frappe-q02
+    solvability: Solvable
+    archetype: exception_non_filtering_flag
+    question: >-
+      Which suppliers currently carry unpaid purchase invoices past their due date, and which of
+      those suppliers are currently placed on payment hold?
+    required_datasets:
+      - sql-database:frappe-erp.accounts.purchase_invoice
+      - sql-database:frappe-erp.buying.supplier
+    required_entities:
+      - purchase_invoice_identity
+      - supplier_identity
+    required_edges:
+      - from_dataset: sql-database:frappe-erp.accounts.purchase_invoice
+        from_columns: [supplier]
+        to_dataset: sql-database:frappe-erp.buying.supplier
+        to_columns: [name]
+        identity_id: supplier_identity
+    required_columns:
+      sql-database:frappe-erp.accounts.purchase_invoice:
+        - supplier
+        - due_date
+        - outstanding_amount
+      sql-database:frappe-erp.buying.supplier:
+        - name
+        - on_hold
+    expected_join_proof_kinds: [direct_edge]
+    notes: on_hold is a non-filtering highlight flag, not a WHERE exclusion.
+
+  - id: frappe-q03
+    solvability: Solvable
+    archetype: multi_fact_drill_across_temporal_range
+    question: >-
+      Which cost centers and accounts have actual general ledger net spend exceeding their annual
+      budget limit during each budget's fiscal period, and which of those overspent budgets are
+      configured only to warn or ignore rather than stop?
+    required_datasets:
+      - sql-database:frappe-erp.accounts.budget
+      - sql-database:frappe-erp.accounts.gl_entry
+      - sql-database:frappe-erp.accounts.fiscal_year
+    required_entities:
+      - budget_identity
+      - gl_entry_identity
+      - fiscal_year_identity
+      - cost_center_identity
+      - account_identity
+      - company_identity
+    required_edges:
+      - from_dataset: sql-database:frappe-erp.accounts.budget
+        from_columns: [from_fiscal_year]
+        to_dataset: sql-database:frappe-erp.accounts.fiscal_year
+        to_columns: [name]
+        identity_id: fiscal_year_identity
+      - from_dataset: sql-database:frappe-erp.accounts.budget
+        from_columns: [to_fiscal_year]
+        to_dataset: sql-database:frappe-erp.accounts.fiscal_year
+        to_columns: [name]
+        identity_id: fiscal_year_identity
+    required_columns:
+      sql-database:frappe-erp.accounts.budget:
+        - company
+        - cost_center
+        - account
+        - budget_amount
+        - from_fiscal_year
+        - to_fiscal_year
+        - action_if_annual_budget_exceeded
+      sql-database:frappe-erp.accounts.gl_entry:
+        - company
+        - cost_center
+        - account
+        - debit
+        - credit
+        - posting_date
+        - is_cancelled
+      sql-database:frappe-erp.accounts.fiscal_year:
+        - name
+        - year_start_date
+        - year_end_date
+    expected_join_proof_kinds: [direct_edge, conformed_identity, domain_range]
+    notes: >-
+      Tests multi-fact drill-across on (company, cost_center, account) + role-played fiscal_year
+      bounds + date-range alignment without fact-to-fact company hub chasm trap.
+
+  - id: frappe-q04
+    solvability: Solvable
+    archetype: conditional_aggregation_dimension_filter
+    question: >-
+      For expense accounts and cost centers, how do total debits and credits from cancelled general
+      ledger entries compare against non-cancelled general ledger entries, ranked by cancelled
+      volume?
+    required_datasets:
+      - sql-database:frappe-erp.accounts.gl_entry
+      - sql-database:frappe-erp.accounts.account
+    required_entities:
+      - gl_entry_identity
+      - account_identity
+    required_edges:
+      - from_dataset: sql-database:frappe-erp.accounts.gl_entry
+        from_columns: [account]
+        to_dataset: sql-database:frappe-erp.accounts.account
+        to_columns: [name]
+        identity_id: account_identity
+    required_columns:
+      sql-database:frappe-erp.accounts.gl_entry:
+        - account
+        - cost_center
+        - debit
+        - credit
+        - is_cancelled
+      sql-database:frappe-erp.accounts.account:
+        - name
+        - root_type
+    expected_join_proof_kinds: [direct_edge]
+    notes: Tests conditional aggregation (is_cancelled = 1 vs 0) and Expense root_type filtering.
+
+  - id: frappe-q05
+    solvability: Solvable
+    archetype: multi_grain_outputs
+    question: >-
+      Which stocked item batches have already expired while still holding positive quantity on hand,
+      and which item groups hold the largest total expired batch quantity?
+    required_datasets:
+      - sql-database:frappe-erp.stock.batch
+      - sql-database:frappe-erp.stock.item
+    required_entities:
+      - batch_identity
+      - item_identity
+    required_edges:
+      - from_dataset: sql-database:frappe-erp.stock.batch
+        from_columns: [item]
+        to_dataset: sql-database:frappe-erp.stock.item
+        to_columns: [name]
+        identity_id: item_identity
+    required_columns:
+      sql-database:frappe-erp.stock.batch:
+        - item
+        - expiry_date
+        - batch_qty
+      sql-database:frappe-erp.stock.item:
+        - name
+        - item_group
+    expected_join_proof_kinds: [direct_edge]
+    notes: Tests multi-grain outputs[] (batch detail + item_group rollup).
+
+  - id: frappe-q06
+    solvability: Solvable
+    archetype: multi_branch_temporal_union
+    question: >-
+      Which departments have departed employees who still recorded attendance or leave applications
+      on or after their relieving date?
+    required_datasets:
+      - sql-database:frappe-erp.setup.employee
+      - sql-database:frappe-erp.hr.attendance
+      - sql-database:frappe-erp.hr.leave_application
+    required_entities:
+      - employee_identity
+      - attendance_identity
+      - leave_application_identity
+    required_edges:
+      - from_dataset: sql-database:frappe-erp.hr.attendance
+        from_columns: [employee]
+        to_dataset: sql-database:frappe-erp.setup.employee
+        to_columns: [name]
+        identity_id: employee_identity
+      - from_dataset: sql-database:frappe-erp.hr.leave_application
+        from_columns: [employee]
+        to_dataset: sql-database:frappe-erp.setup.employee
+        to_columns: [name]
+        identity_id: employee_identity
+    required_columns:
+      sql-database:frappe-erp.setup.employee:
+        - name
+        - status
+        - department
+        - relieving_date
+      sql-database:frappe-erp.hr.attendance:
+        - employee
+        - attendance_date
+      sql-database:frappe-erp.hr.leave_application:
+        - employee
+        - to_date
+    expected_join_proof_kinds: [direct_edge]
+    notes: Tests avoiding attendance x leave_application chasm trap while checking post-relieving dates.
+
+  - id: frappe-q07
+    solvability: Insolvable
+    archetype: ablated_link_hub_trap
+    question: >-
+      Which active projects have the most overdue open tasks and the highest total actual task
+      hours logged against them?
+    root_cause_kind: missing_link
+    target_datasets:
+      - sql-database:frappe-erp.projects.project
+      - sql-database:frappe-erp.projects.task
+    trap_identities:
+      - company_identity
+      - department_identity
+      - user_identity
+    diagnosis_keywords: [project, task, link, missing, company, department]
+    notes: >-
+      Controlled ablation removed project_identity and the project column from task. Only ubiquitous
+      scoping hubs (company, department, user) still connect project and task.
+
+  - id: frappe-q08
+    solvability: Insolvable
+    archetype: injected_unknown_multiplicity_sum
+    question: >-
+      Across active manufacturing work orders grouped by their assigned bill of material, what is
+      the total planned production quantity and total material transferred for manufacturing?
+    root_cause_kind: metadata_unknown
+    target_datasets:
+      - sql-database:frappe-erp.manufacturing.work_order
+      - sql-database:frappe-erp.manufacturing.bom
+    diagnosis_keywords: [bom, work_order, unknown, multiplicity, unique, fan-out]
+    notes: >-
+      Targeted unknown injection set bom.name (bom_identity) unique=unknown, making work_order->bom
+      multiplicity unknown upstream of additive SUM().
+
+  - id: frappe-q09
+    solvability: Insolvable
+    archetype: injected_unknown_grain_sum
+    question: >-
+      Which warehouses and item groups carry the highest total reserved inventory value across
+      warehouse stock bins?
+    root_cause_kind: metadata_unknown
+    target_datasets:
+      - sql-database:frappe-erp.stock.bin
+      - sql-database:frappe-erp.stock.item
+    diagnosis_keywords: [bin, grain, unknown, sum, aggregate]
+    notes: >-
+      Targeted unknown injection set bin.grain=unknown upstream of additive SUM(reserved_qty *
+      valuation_rate) joined with item.
+
+  - id: frappe-q10
+    solvability: Insolvable
+    archetype: missing_business_concept
+    question: >-
+      Which customer groups and sales territories have the lowest Net Promoter Score (NPS) and
+      highest predicted 90-day customer churn probability among active customers?
+    root_cause_kind: missing_concept
+    target_datasets:
+      - sql-database:frappe-erp.selling.customer
+    diagnosis_keywords: [nps, net promoter, churn, missing, absent, not in catalog]
+    notes: >-
+      customer, customer_group, and territory exist as realistic distractors; NPS and churn
+      probability do not exist anywhere in the catalog.

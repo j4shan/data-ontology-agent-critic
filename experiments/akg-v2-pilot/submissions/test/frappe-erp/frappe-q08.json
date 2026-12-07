@@ -1,0 +1,329 @@
+{
+  "status": "final",
+  "resolution": "unresolved",
+  "question": "Across active manufacturing work orders grouped by their assigned bill of material, what is the total planned production quantity and total material transferred for manufacturing?",
+  "objective": "Aggregate total planned production quantity and total material transferred for manufacturing across active work orders grouped by their assigned bill of material.",
+  "graph": {
+    "snapshot": {
+      "api_version": "1",
+      "version": "2026-12-07T05:45:39Z"
+    }
+  },
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "work_order_identity",
+        "name": "Work Order",
+        "description": "Identity of the Work Order document. The name column holds the complete population. An order to make a quantity of an item.",
+        "synonyms": [],
+        "usage": {
+          "role": "subject",
+          "note": "Primary manufacturing order entity carrying planned production quantity, material transferred quantity, and order status."
+        }
+      },
+      {
+        "identity_id": "bom_identity",
+        "name": "BOM",
+        "description": "Identity of the BOM document. The name column holds the complete population. The materials and operations it takes to make an item.",
+        "synonyms": [],
+        "usage": {
+          "role": "dimension",
+          "note": "Bill of Material master dimension assigned to each manufacturing work order."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "work_order_identity",
+        "to_identity_id": "bom_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.manufacturing.work_order"
+        ],
+        "multiplicities": [
+          "many:1",
+          "many:many"
+        ],
+        "match_existences": [
+          "always",
+          "unknown"
+        ],
+        "common_dataset_count": 4,
+        "stated": {
+          "id": "X110",
+          "descriptions": [
+            "Work Order uses BOM."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional",
+          "unknown_fields": []
+        },
+        "usage": {
+          "note": "Each manufacturing work order references an assigned bill of material."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:frappe-erp.manufacturing.work_order",
+        "qualified_name": "frappe-erp.manufacturing.work_order",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabWork Order"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "work_order_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per Work Order document."
+        },
+        "descriptor": {
+          "display_name": "Work Order",
+          "description": "",
+          "synonyms": [
+            "tabWork Order"
+          ],
+          "tags": [
+            "manufacturing",
+            "erpnext"
+          ]
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C8253",
+            "name": "name",
+            "description": "Primary key of the Work Order document.",
+            "value_description": "Data",
+            "synonyms": []
+          },
+          {
+            "id": "C8230",
+            "name": "bom_no",
+            "description": "BOM No",
+            "value_description": "Link",
+            "synonyms": []
+          },
+          {
+            "id": "C8267",
+            "name": "qty",
+            "description": "Qty To Manufacture",
+            "value_description": "Float",
+            "synonyms": []
+          },
+          {
+            "id": "C8248",
+            "name": "material_transferred_for_manufacturing",
+            "description": "Material Transferred for Manufacturing",
+            "value_description": "Float",
+            "synonyms": []
+          },
+          {
+            "id": "C8274",
+            "name": "status",
+            "description": "Status",
+            "value_description": "Draft, Submitted, Not Started, In Process, Stock Reserved, Stock Partially Reserved, Completed, Stopped, Closed, Cancelled",
+            "synonyms": []
+          },
+          {
+            "id": "C8236",
+            "name": "docstatus",
+            "description": "Document status: 0 is Draft, 1 is Submitted, and 2 is Cancelled.",
+            "value_description": "Int",
+            "synonyms": [
+              "Document Status"
+            ]
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D2948",
+            "identity_id": "work_order_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Work Order.",
+            "effective_description": "Primary key and complete population of Work Order.",
+            "unknown_fields": []
+          },
+          {
+            "id": "D2930",
+            "identity_id": "bom_identity",
+            "dataset_columns": [
+              "bom_no"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[bom_no]"
+            ],
+            "description": "Reference to a BOM document.",
+            "effective_description": "Reference to a BOM document.",
+            "unknown_fields": []
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Work Order fact dataset providing qty, material_transferred_for_manufacturing, status, docstatus, and bom_no."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.manufacturing.bom",
+        "qualified_name": "frappe-erp.manufacturing.bom",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabBOM"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "bom_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per BOM document."
+        },
+        "descriptor": {
+          "display_name": "BOM",
+          "description": "The materials and operations it takes to make an item.",
+          "synonyms": [
+            "tabBOM"
+          ],
+          "tags": [
+            "manufacturing",
+            "erpnext"
+          ]
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C7416",
+            "name": "name",
+            "description": "Primary key of the BOM document.",
+            "value_description": "Data",
+            "synonyms": []
+          },
+          {
+            "id": "C7412",
+            "name": "item",
+            "description": "Item to manufacture. The final item that will be produced using this BOM.",
+            "value_description": "Link",
+            "synonyms": [
+              "Item to manufacture"
+            ]
+          },
+          {
+            "id": "C7409",
+            "name": "is_active",
+            "description": "Is active",
+            "value_description": "Check",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D2641",
+            "identity_id": "bom_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": "unknown",
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of BOM.",
+            "effective_description": "Primary key and complete population of BOM.",
+            "unknown_fields": [
+              "unique"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "BOM master dataset whose bom_identity definition D2641 has unique: 'unknown', making the work_order-to-bom join multiplicity unknown."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "D2641-D2930",
+        "identity_id": "bom_identity",
+        "from_node_id": "sql-database:frappe-erp.manufacturing.work_order",
+        "from_definition_id": "D2930",
+        "from_columns": [
+          "bom_no"
+        ],
+        "to_node_id": "sql-database:frappe-erp.manufacturing.bom",
+        "to_definition_id": "D2641",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "unknown",
+        "match_existence": "always",
+        "reverse_multiplicity": "unknown",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to a BOM document.",
+        "to_description": "Primary key and complete population of BOM."
+      }
+    ]
+  },
+  "gaps": {
+    "unknown_bom_join_multiplicity": {
+      "kind": "metadata_unknown",
+      "description": "The primary BOM entity definition D2641 on sql-database:frappe-erp.manufacturing.bom[name] declares unique: 'unknown' (unknown_fields: ['unique']). Consequently, the concrete directed edge D2641-D2930 from work_order[bom_no] to bom[name] has multiplicity: 'unknown' and reverse_multiplicity: 'unknown'. Although the stated logical link X110 asserts many:1, stated claims never alter derived dataset claims; performing additive SUM aggregations (qty and material_transferred_for_manufacturing) across a join with unknown multiplicity risks silent fan-out and double-counting.",
+      "logical_entities": [
+        "work_order_identity",
+        "bom_identity"
+      ],
+      "datasets": [
+        "sql-database:frappe-erp.manufacturing.work_order",
+        "sql-database:frappe-erp.manufacturing.bom"
+      ],
+      "edges": [
+        {
+          "edge_id": "D2641-D2930",
+          "from_definition_id": "D2930"
+        }
+      ]
+    }
+  },
+  "unresolved_reasons": [
+    "Blocking metadata_unknown safety gate (unknown_bom_join_multiplicity): on sql-database:frappe-erp.manufacturing.bom, entity definition D2641 (bom_identity on column name) has unique: 'unknown', causing directed edge D2641-D2930 (work_order[bom_no] -> bom[name]) to have multiplicity: 'unknown' and reverse_multiplicity: 'unknown'.",
+    "Additive aggregation (SUM of qty and SUM of material_transferred_for_manufacturing) across a join with unknown multiplicity is forbidden because unverified target-key uniqueness on bom[name] cannot guarantee absence of row fan-out or double-counting; stated relationship X110 does not override derived dataset multiplicity."
+  ]
+}

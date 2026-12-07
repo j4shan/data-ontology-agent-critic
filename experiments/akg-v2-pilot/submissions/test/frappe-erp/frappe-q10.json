@@ -1,0 +1,435 @@
+{
+  "status": "final",
+  "resolution": "unresolved",
+  "question": "Which customer groups and sales territories have the lowest Net Promoter Score (NPS) and highest predicted 90-day customer churn probability among active customers?",
+  "objective": "Rank customer groups and sales territories by lowest Net Promoter Score (NPS) and highest predicted 90-day customer churn probability among active customers.",
+  "graph": {
+    "snapshot": {
+      "api_version": "1",
+      "version": "2026-12-07T05:45:39Z"
+    }
+  },
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "customer_identity",
+        "name": "Customer",
+        "description": "Identity of the Customer document. The name column holds the complete population. A company or person you sell goods or services to.",
+        "synonyms": [],
+        "usage": {
+          "role": "subject",
+          "note": "Active customer population to be grouped by customer group and sales territory."
+        }
+      },
+      {
+        "identity_id": "customer_group_identity",
+        "name": "Customer Group",
+        "description": "Identity of the Customer Group document. The name column holds the complete population. Groups customers, for pricing and reporting.",
+        "synonyms": [],
+        "usage": {
+          "role": "dimension",
+          "note": "Customer segmentation dimension."
+        }
+      },
+      {
+        "identity_id": "territory_identity",
+        "name": "Territory",
+        "description": "Identity of the Territory document. The name column holds the complete population. A region you sell in, to group customers and set targets.",
+        "synonyms": [],
+        "usage": {
+          "role": "dimension",
+          "note": "Sales territory dimension."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "customer_identity",
+        "to_identity_id": "customer_group_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.selling.customer"
+        ],
+        "multiplicities": [
+          "many:1",
+          "many:many"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "common_dataset_count": 13,
+        "usage": {
+          "note": "Each customer may be assigned to a customer group."
+        }
+      },
+      {
+        "from_identity_id": "customer_identity",
+        "to_identity_id": "territory_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.selling.customer"
+        ],
+        "multiplicities": [
+          "many:1",
+          "many:many"
+        ],
+        "match_existences": [
+          "always",
+          "unknown"
+        ],
+        "common_dataset_count": 11,
+        "usage": {
+          "note": "Each customer may be assigned to a sales territory."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:frappe-erp.selling.customer",
+        "qualified_name": "frappe-erp.selling.customer",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabCustomer"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "customer_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per Customer document."
+        },
+        "descriptor": {
+          "display_name": "Customer",
+          "description": "A company or person you sell goods or services to.",
+          "synonyms": [
+            "tabCustomer"
+          ],
+          "tags": [
+            "selling",
+            "erpnext"
+          ]
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C9777",
+            "name": "name",
+            "description": "Primary key of the Customer document.",
+            "value_description": "Data",
+            "synonyms": [
+              "ID"
+            ]
+          },
+          {
+            "id": "C9757",
+            "name": "disabled",
+            "description": "",
+            "value_description": "Check",
+            "synonyms": []
+          },
+          {
+            "id": "C9746",
+            "name": "customer_group",
+            "description": "Customer Group",
+            "value_description": "Link",
+            "synonyms": []
+          },
+          {
+            "id": "C9793",
+            "name": "territory",
+            "description": "Territory",
+            "value_description": "Link",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D3473",
+            "identity_id": "customer_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Customer.",
+            "effective_description": "Primary key and complete population of Customer.",
+            "unknown_fields": []
+          },
+          {
+            "id": "D3472",
+            "identity_id": "customer_group_identity",
+            "dataset_columns": [
+              "customer_group"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "entity_expression": [
+              "[customer_group]"
+            ],
+            "description": "Reference to a Customer Group document.",
+            "effective_description": "Reference to a Customer Group document.",
+            "unknown_fields": [
+              "total"
+            ]
+          },
+          {
+            "id": "D3488",
+            "identity_id": "territory_identity",
+            "dataset_columns": [
+              "territory"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "entity_expression": [
+              "[territory]"
+            ],
+            "description": "Reference to a Territory document.",
+            "effective_description": "Reference to a Territory document.",
+            "unknown_fields": [
+              "total"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Customer master providing active flag (disabled), customer_group, and territory, but containing no NPS or churn probability fields."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.setup.customer_group",
+        "qualified_name": "frappe-erp.setup.customer_group",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabCustomer Group"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "customer_group_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per Customer Group document."
+        },
+        "descriptor": {
+          "display_name": "Customer Group",
+          "description": "Groups customers, for pricing and reporting.",
+          "synonyms": [
+            "tabCustomer Group"
+          ],
+          "tags": []
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C10525",
+            "name": "name",
+            "description": "Primary key of the Customer Group document.",
+            "value_description": "Data",
+            "synonyms": [
+              "ID"
+            ]
+          },
+          {
+            "id": "C10517",
+            "name": "customer_group_name",
+            "description": "Customer Group Name",
+            "value_description": "Data",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D3764",
+            "identity_id": "customer_group_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Customer Group.",
+            "effective_description": "Primary key and complete population of Customer Group.",
+            "unknown_fields": []
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Customer Group master dimension."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.setup.territory",
+        "qualified_name": "frappe-erp.setup.territory",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabTerritory"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "territory_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per Territory document."
+        },
+        "descriptor": {
+          "display_name": "Territory",
+          "description": "A region you sell in, to group customers and set targets.",
+          "synonyms": [
+            "tabTerritory"
+          ],
+          "tags": [
+            "setup",
+            "erpnext"
+          ]
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C10942",
+            "name": "name",
+            "description": "Primary key of the Territory document.",
+            "value_description": "",
+            "synonyms": [
+              "ID"
+            ]
+          },
+          {
+            "id": "C10948",
+            "name": "territory_name",
+            "description": "Territory Name",
+            "value_description": "Data",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D3887",
+            "identity_id": "territory_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Territory.",
+            "effective_description": "Primary key and complete population of Territory.",
+            "unknown_fields": []
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Sales Territory master dimension."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "D3472-D3764",
+        "identity_id": "customer_group_identity",
+        "from_node_id": "sql-database:frappe-erp.selling.customer",
+        "from_definition_id": "D3472",
+        "from_columns": [
+          "customer_group"
+        ],
+        "to_node_id": "sql-database:frappe-erp.setup.customer_group",
+        "to_definition_id": "D3764",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to a Customer Group document.",
+        "to_description": "Primary key and complete population of Customer Group."
+      },
+      {
+        "edge_id": "D3488-D3887",
+        "identity_id": "territory_identity",
+        "from_node_id": "sql-database:frappe-erp.selling.customer",
+        "from_definition_id": "D3488",
+        "from_columns": [
+          "territory"
+        ],
+        "to_node_id": "sql-database:frappe-erp.setup.territory",
+        "to_definition_id": "D3887",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to a Territory document.",
+        "to_description": "Primary key and complete population of Territory."
+      }
+    ]
+  },
+  "gaps": {
+    "missing_nps_and_churn_metrics": {
+      "kind": "domain_unknown",
+      "description": "Neither Net Promoter Score (NPS) survey data nor predicted 90-day customer churn probability exists anywhere in the published Frappe ERP catalog. Exhaustive graph searches across all five kinds (column, dataset, entity_definition, entity_relationship, identity) for 'nps', 'promoter', 'churn', and 'satisfaction' returned zero matches, and 'retention' returned only payroll retention bonuses and a sample retention warehouse.",
+      "logical_entities": [
+        "customer_identity",
+        "customer_group_identity",
+        "territory_identity"
+      ],
+      "datasets": [
+        "sql-database:frappe-erp.selling.customer"
+      ]
+    }
+  },
+  "unresolved_reasons": [
+    "Blocking absent business measures (missing_nps_and_churn_metrics): while active customers, customer groups, and sales territories exist in the catalog (sql-database:frappe-erp.selling.customer linked to customer_group via D3472-D3764 and territory via D3488-D3887), no dataset, entity, or column in the Frappe ERP catalog stores Net Promoter Score (NPS) survey ratings or predicted 90-day customer churn probability.",
+    "Catalog searches across all indexed objects for 'nps', 'promoter', 'churn', and 'satisfaction' returned zero results, confirming these analytical measures are completely absent from the catalog and cannot be computed without fabricating unsupported proxy metrics."
+  ]
+}

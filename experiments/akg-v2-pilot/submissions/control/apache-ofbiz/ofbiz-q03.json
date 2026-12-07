@@ -1,0 +1,302 @@
+{
+  "status": "draft",
+  "resolution": "resolved",
+  "question": "Which payments have not been fully applied to invoices, comparing each payment's face amount against the total amount applied across its payment applications?",
+  "objective": "Identify payments whose total invoice-directed payment applications are strictly less than the payment face amount.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "payment_identity",
+        "name": "Payment",
+        "description": "Payment is one payment from the Apache OFBiz payment package in the accounting entity group.",
+        "synonyms": [
+          "PAYMENT"
+        ],
+        "usage": {
+          "role": "subject",
+          "note": "Represents each payment record carrying its face amount."
+        }
+      },
+      {
+        "identity_id": "payment_application_identity",
+        "name": "Payment Application",
+        "usage": {
+          "role": "detail",
+          "note": "Records individual allocations of a payment toward invoices or other targets."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "payment_application_identity",
+        "to_identity_id": "payment_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.accounting.payment_application"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "stated": {
+          "id": "X551",
+          "descriptions": [
+            "Payment Application uses Payment.",
+            "Payment Application goes to Payment."
+          ],
+          "multiplicity": "many:many",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each payment application allocates funds from a source payment."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:apache-ofbiz.accounting.payment",
+        "qualified_name": "apache-ofbiz.accounting.payment",
+        "descriptor": {
+          "display_name": "Payment",
+          "description": "Physical table payment holding one row per Payment in the accounting entity group.",
+          "tags": [
+            "accounting",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "payment"
+          }
+        },
+        "grain": {
+          "description": "One row per Payment.",
+          "components": [
+            {
+              "identity_id": "payment_identity",
+              "dataset_columns": [
+                "payment_id"
+              ],
+              "description": "Primary key of Payment."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "payment_id",
+            "description": "Payment Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "payment_type_id",
+            "description": "Payment Type Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "status_id",
+            "description": "Status Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "effective_date",
+            "description": "Effective Date (date and time).",
+            "value_description": "OFBiz field type date-time."
+          },
+          {
+            "name": "amount",
+            "description": "Amount (currency amount).",
+            "value_description": "OFBiz field type currency-amount."
+          },
+          {
+            "name": "currency_uom_id",
+            "description": "Currency Uom Id (identifier)."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "payment_identity",
+            "dataset_columns": [
+              "payment_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of Payment.",
+            "entity_expression": [
+              "[payment_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Payment master carrying the face amount of each payment."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.accounting.payment_application",
+        "qualified_name": "apache-ofbiz.accounting.payment_application",
+        "descriptor": {
+          "display_name": "PaymentApplication",
+          "synonyms": [
+            "Payment Application"
+          ],
+          "tags": [
+            "accounting",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "payment_application"
+          }
+        },
+        "grain": {
+          "description": "One row per PaymentApplication.",
+          "components": [
+            {
+              "identity_id": "payment_application_identity",
+              "dataset_columns": [
+                "payment_application_id"
+              ],
+              "description": "Primary key of PaymentApplication."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "payment_application_id",
+            "description": "Payment Application Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "payment_id",
+            "description": "Payment Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "invoice_id",
+            "description": "Invoice Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "amount_applied",
+            "description": "Amount Applied (currency amount).",
+            "value_description": "OFBiz field type currency-amount."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "payment_application_identity",
+            "dataset_columns": [
+              "payment_application_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of PaymentApplication.",
+            "entity_expression": [
+              "[payment_application_id]"
+            ]
+          },
+          {
+            "identity_id": "payment_identity",
+            "dataset_columns": [
+              "payment_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to Payment on payment_id.",
+            "entity_expression": [
+              "[payment_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Payment application ledger recording amounts applied to invoices per source payment."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "payment_identity",
+        "from_node_id": "sql-database:apache-ofbiz.accounting.payment_application",
+        "from_columns": [
+          "payment_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.accounting.payment",
+        "to_columns": [
+          "payment_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to Payment on payment_id.",
+        "to_description": "Primary key of Payment.",
+        "usage": {
+          "role": "source_payment",
+          "note": "Maps each payment application to the source payment being applied (disambiguated from to_payment_id)."
+        }
+      }
+    ]
+  },
+  "transformation": {
+    "sql": "WITH invoice_payment_applications AS (\n  SELECT\n    pa.payment_id,\n    SUM(COALESCE(pa.amount_applied, 0)) AS total_applied_to_invoices,\n    COUNT(pa.payment_application_id) AS invoice_application_count\n  FROM payment_application AS pa\n  WHERE pa.payment_id IS NOT NULL\n    AND pa.invoice_id IS NOT NULL\n  GROUP BY pa.payment_id\n)\nSELECT\n  p.payment_id,\n  p.payment_type_id,\n  p.status_id,\n  p.effective_date,\n  p.currency_uom_id,\n  p.amount AS face_amount,\n  COALESCE(ipa.total_applied_to_invoices, 0) AS total_applied_to_invoices,\n  p.amount - COALESCE(ipa.total_applied_to_invoices, 0) AS unapplied_amount,\n  COALESCE(ipa.invoice_application_count, 0) AS invoice_application_count\nFROM payment AS p\nLEFT JOIN invoice_payment_applications AS ipa\n  ON p.payment_id = ipa.payment_id\nWHERE p.amount IS NOT NULL\n  AND COALESCE(ipa.total_applied_to_invoices, 0) < p.amount\nORDER BY (p.amount - COALESCE(ipa.total_applied_to_invoices, 0)) DESC, p.payment_id",
+    "join_proofs": [
+      {
+        "cte": "final",
+        "left": "p",
+        "right": "ipa",
+        "proof": "direct_edge",
+        "edge_id": "e1",
+        "note": "Left join payment to pre-aggregated invoice-directed payment applications on source payment_id so payments with zero applications are retained."
+      }
+    ],
+    "param_bindings": [],
+    "cte_grains": [
+      {
+        "cte": "invoice_payment_applications",
+        "keys": [
+          "payment_id"
+        ],
+        "description": "One row per source payment summarizing total amount applied to invoices."
+      },
+      {
+        "cte": "final",
+        "keys": [
+          "payment_id"
+        ],
+        "description": "One row per payment not fully applied to invoices."
+      }
+    ],
+    "outputs": [
+      {
+        "name": "unfully_applied_payments",
+        "cte": "final",
+        "grain": [
+          "payment_id"
+        ],
+        "description": "Payments whose face amount exceeds total amount applied to invoices across payment applications."
+      }
+    ]
+  }
+}

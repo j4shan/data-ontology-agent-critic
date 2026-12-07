@@ -1,0 +1,290 @@
+{
+  "status": "draft",
+  "resolution": "resolved",
+  "question": "For each stocked inventory item record, where does the current on-hand quantity disagree with the cumulative sum of its inventory detail adjustments?",
+  "objective": "Compare each inventory item's stored quantity_on_hand_total against the cumulative sum of its inventory_item_detail quantity_on_hand_diff adjustments and return all discrepancies.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "inventory_item_identity",
+        "name": "Inventory Item",
+        "description": "Inventory Item is one inventory item from the Apache OFBiz inventory package in the product entity group.",
+        "synonyms": [
+          "InventoryItem",
+          "INVENTORY_ITEM"
+        ],
+        "usage": {
+          "role": "subject",
+          "note": "Represents each stocked inventory item record carrying current on-hand quantity."
+        }
+      },
+      {
+        "identity_id": "inventory_item_detail_identity",
+        "name": "Inventory Item Detail",
+        "description": "Inventory Item Detail is one inventory item detail from the Apache OFBiz inventory package in the product entity group.",
+        "synonyms": [
+          "InventoryItemDetail",
+          "INVENTORY_ITEM_DETAIL"
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Captures individual inventory adjustment entries that accumulate into on-hand quantity."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "inventory_item_detail_identity",
+        "to_identity_id": "inventory_item_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.product.inventory_item_detail"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X288",
+          "descriptions": [
+            "Inventory Item Detail belongs to Inventory Item."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each inventory detail adjustment belongs to a single inventory item."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:apache-ofbiz.product.inventory_item",
+        "qualified_name": "apache-ofbiz.product.inventory_item",
+        "descriptor": {
+          "display_name": "InventoryItem",
+          "synonyms": [
+            "Inventory Item"
+          ],
+          "tags": [
+            "product",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "inventory_item"
+          }
+        },
+        "grain": {
+          "description": "One row per InventoryItem.",
+          "components": [
+            {
+              "identity_id": "inventory_item_identity",
+              "dataset_columns": [
+                "inventory_item_id"
+              ]
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "inventory_item_id",
+            "description": "Inventory Item Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "product_id",
+            "description": "Product Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "facility_id",
+            "description": "Facility Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "quantity_on_hand_total",
+            "description": "Quantity On Hand Total (fixed-point number).",
+            "value_description": "OFBiz field type fixed-point."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "inventory_item_identity",
+            "dataset_columns": [
+              "inventory_item_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of InventoryItem.",
+            "entity_expression": [
+              "[inventory_item_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Inventory item header storing current on-hand quantity per stocked item record."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.product.inventory_item_detail",
+        "qualified_name": "apache-ofbiz.product.inventory_item_detail",
+        "descriptor": {
+          "display_name": "InventoryItemDetail",
+          "description": "Physical table inventory_item_detail holding one row per Inventory Item Detail in the product entity group.",
+          "synonyms": [
+            "Inventory Item Detail"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "inventory_item_detail"
+          }
+        },
+        "grain": {
+          "description": "One row per InventoryItemDetail.",
+          "components": [
+            {
+              "identity_id": "inventory_item_detail_identity",
+              "dataset_columns": [
+                "inventory_item_detail_seq_id",
+                "inventory_item_id"
+              ],
+              "description": "Primary key of InventoryItemDetail."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "inventory_item_id",
+            "description": "Inventory Item Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "inventory_item_detail_seq_id",
+            "description": "Inventory Item Detail Seq Id (identifier)."
+          },
+          {
+            "name": "quantity_on_hand_diff",
+            "description": "Quantity On Hand Diff (fixed-point number)."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "inventory_item_detail_identity",
+            "dataset_columns": [
+              "inventory_item_detail_seq_id",
+              "inventory_item_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of InventoryItemDetail.",
+            "entity_expression": [
+              "[inventory_item_detail_seq_id, inventory_item_id]"
+            ]
+          },
+          {
+            "identity_id": "inventory_item_identity",
+            "dataset_columns": [
+              "inventory_item_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to InventoryItem on inventory_item_id.",
+            "entity_expression": [
+              "[inventory_item_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Granular inventory adjustment ledger storing on-hand quantity deltas."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "inventory_item_identity",
+        "from_node_id": "sql-database:apache-ofbiz.product.inventory_item_detail",
+        "from_columns": [
+          "inventory_item_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.product.inventory_item",
+        "to_columns": [
+          "inventory_item_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to InventoryItem on inventory_item_id.",
+        "to_description": "Primary key of InventoryItem.",
+        "usage": {
+          "note": "Maps each inventory item detail adjustment to its parent inventory item."
+        }
+      }
+    ]
+  },
+  "transformation": {
+    "sql": "WITH detail_qoh_totals AS (\n  SELECT\n    d.inventory_item_id,\n    SUM(COALESCE(d.quantity_on_hand_diff, 0)) AS cumulative_qoh_diff,\n    COUNT(d.inventory_item_detail_seq_id) AS detail_row_count\n  FROM inventory_item_detail AS d\n  GROUP BY d.inventory_item_id\n)\nSELECT\n  ii.inventory_item_id,\n  ii.product_id,\n  ii.facility_id,\n  COALESCE(ii.quantity_on_hand_total, 0) AS current_qoh_total,\n  COALESCE(dt.cumulative_qoh_diff, 0) AS cumulative_detail_qoh_diff,\n  COALESCE(ii.quantity_on_hand_total, 0) - COALESCE(dt.cumulative_qoh_diff, 0) AS qoh_discrepancy,\n  COALESCE(dt.detail_row_count, 0) AS detail_row_count\nFROM inventory_item AS ii\nLEFT JOIN detail_qoh_totals AS dt\n  ON ii.inventory_item_id = dt.inventory_item_id\nWHERE COALESCE(ii.quantity_on_hand_total, 0) <> COALESCE(dt.cumulative_qoh_diff, 0)\nORDER BY ABS(COALESCE(ii.quantity_on_hand_total, 0) - COALESCE(dt.cumulative_qoh_diff, 0)) DESC, ii.inventory_item_id",
+    "join_proofs": [
+      {
+        "cte": "final",
+        "left": "ii",
+        "right": "dt",
+        "proof": "direct_edge",
+        "edge_id": "e1",
+        "note": "Left join inventory_item to pre-aggregated inventory_item_detail totals on inventory_item_id so items with zero detail rows are preserved."
+      }
+    ],
+    "param_bindings": [],
+    "cte_grains": [
+      {
+        "cte": "detail_qoh_totals",
+        "keys": [
+          "inventory_item_id"
+        ],
+        "description": "One row per inventory item summarizing cumulative quantity_on_hand_diff adjustments."
+      },
+      {
+        "cte": "final",
+        "keys": [
+          "inventory_item_id"
+        ],
+        "description": "One row per inventory item where stored on-hand quantity disagrees with cumulative detail adjustments."
+      }
+    ],
+    "outputs": [
+      {
+        "name": "inventory_qoh_discrepancies",
+        "cte": "final",
+        "grain": [
+          "inventory_item_id"
+        ],
+        "description": "Inventory item records whose quantity_on_hand_total differs from the sum of their inventory_item_detail quantity_on_hand_diff values."
+      }
+    ]
+  }
+}
