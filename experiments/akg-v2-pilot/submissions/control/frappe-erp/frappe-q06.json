@@ -1,0 +1,596 @@
+{
+  "status": "draft",
+  "resolution": "resolved",
+  "question": "Which departments have departed employees who still recorded attendance or leave applications on or after their relieving date?",
+  "objective": "Identify departments with departed employees who have submitted attendance records or non-cancelled leave applications covering dates on or after their relieving date.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "employee_identity",
+        "name": "Employee",
+        "description": "Identity of the Employee document. The name column holds the complete population.",
+        "usage": {
+          "role": "subject",
+          "note": "Workforce master entity providing departed employment status, relieving dates, and department assignment."
+        }
+      },
+      {
+        "identity_id": "department_identity",
+        "name": "Department",
+        "usage": {
+          "role": "dimension",
+          "note": "Organizational department used to group affected departed employees."
+        }
+      },
+      {
+        "identity_id": "attendance_identity",
+        "name": "Attendance",
+        "description": "Identity of the Attendance document. The name column holds the complete population.",
+        "usage": {
+          "role": "detail",
+          "note": "Daily attendance records checked for dates on or after an employee's relieving date."
+        }
+      },
+      {
+        "identity_id": "leave_application_identity",
+        "name": "Leave Application",
+        "usage": {
+          "role": "detail",
+          "note": "Leave request records checked for leave periods on or after an employee's relieving date."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "employee_identity",
+        "to_identity_id": "department_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.setup.employee"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "usage": {
+          "note": "Employees can be assigned to a department."
+        }
+      },
+      {
+        "from_identity_id": "attendance_identity",
+        "to_identity_id": "employee_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.hr.attendance"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X1",
+          "descriptions": [
+            "Attendance applies to Employee."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each attendance record applies to one employee."
+        }
+      },
+      {
+        "from_identity_id": "leave_application_identity",
+        "to_identity_id": "employee_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.hr.leave_application"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X2",
+          "descriptions": [
+            "Leave Application applies to Employee."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each leave application applies to one employee."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:frappe-erp.setup.employee",
+        "qualified_name": "frappe-erp.setup.employee",
+        "descriptor": {
+          "display_name": "Employee",
+          "description": "The Employee document in the Setup module.",
+          "synonyms": [
+            "tabEmployee"
+          ],
+          "tags": [
+            "setup",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabEmployee"
+          }
+        },
+        "grain": {
+          "description": "One row per Employee document.",
+          "components": [
+            {
+              "identity_id": "employee_identity",
+              "dataset_columns": [
+                "name"
+              ]
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "value_description": "Data"
+          },
+          {
+            "name": "department",
+            "description": "Department",
+            "value_description": "Link"
+          },
+          {
+            "name": "status",
+            "description": "Status",
+            "value_description": "Active, Inactive, Suspended, Left"
+          },
+          {
+            "name": "relieving_date",
+            "description": "Relieving Date",
+            "value_description": "Date"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "employee_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Employee."
+          },
+          {
+            "identity_id": "department_identity",
+            "dataset_columns": [
+              "department"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to a Department document."
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Employee table identifying departed employees, relieving dates, and departments."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.setup.department",
+        "qualified_name": "frappe-erp.setup.department",
+        "descriptor": {
+          "display_name": "Department",
+          "description": "A department of your company.",
+          "tags": [
+            "setup",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabDepartment"
+          }
+        },
+        "grain": {
+          "description": "One row per Department document.",
+          "components": [
+            {
+              "identity_id": null,
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "value_description": "Data"
+          },
+          {
+            "name": "department_name",
+            "description": "Department",
+            "value_description": "Data"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "department_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Department."
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Department dimension supplying display names."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.hr.attendance",
+        "qualified_name": "frappe-erp.hr.attendance",
+        "descriptor": {
+          "display_name": "Attendance",
+          "description": "The Attendance document in the HR module.",
+          "synonyms": [
+            "tabAttendance"
+          ],
+          "tags": [
+            "hr",
+            "hrms"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabAttendance"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "identity_id": "attendance_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Attendance document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "employee",
+            "description": "Employee",
+            "value_description": "Link"
+          },
+          {
+            "name": "attendance_date",
+            "description": "Attendance Date",
+            "value_description": "Date"
+          },
+          {
+            "name": "docstatus",
+            "description": "Document status: 0 is Draft, 1 is Submitted, and 2 is Cancelled.",
+            "value_description": "Int"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "attendance_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Attendance."
+          },
+          {
+            "identity_id": "employee_identity",
+            "dataset_columns": [
+              "employee"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to a Employee document."
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Attendance fact table checked for post-relieving records."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.hr.leave_application",
+        "qualified_name": "frappe-erp.hr.leave_application",
+        "descriptor": {
+          "display_name": "Leave Application",
+          "description": "Apply / Approve Leaves",
+          "synonyms": [
+            "tabLeave Application"
+          ],
+          "tags": [
+            "hr",
+            "hrms"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabLeave Application"
+          }
+        },
+        "grain": {
+          "description": "One row per Leave Application document.",
+          "components": [
+            {
+              "identity_id": "leave_application_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Leave Application document."
+          },
+          {
+            "name": "employee",
+            "description": "Employee",
+            "value_description": "Link"
+          },
+          {
+            "name": "from_date",
+            "description": "From Date",
+            "value_description": "Date"
+          },
+          {
+            "name": "to_date",
+            "description": "To Date",
+            "value_description": "Date"
+          },
+          {
+            "name": "status",
+            "description": "Status",
+            "value_description": "Open, Approved, Rejected, Cancelled"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "leave_application_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Leave Application."
+          },
+          {
+            "identity_id": "employee_identity",
+            "dataset_columns": [
+              "employee"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to a Employee document."
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Leave application fact table checked for leave dates on or after relieving date."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "department_identity",
+        "from_node_id": "sql-database:frappe-erp.setup.employee",
+        "from_columns": [
+          "department"
+        ],
+        "to_node_id": "sql-database:frappe-erp.setup.department",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional"
+      },
+      {
+        "edge_id": "e2",
+        "identity_id": "employee_identity",
+        "from_node_id": "sql-database:frappe-erp.hr.attendance",
+        "from_columns": [
+          "employee"
+        ],
+        "to_node_id": "sql-database:frappe-erp.setup.employee",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional"
+      },
+      {
+        "edge_id": "e3",
+        "identity_id": "employee_identity",
+        "from_node_id": "sql-database:frappe-erp.hr.leave_application",
+        "from_columns": [
+          "employee"
+        ],
+        "to_node_id": "sql-database:frappe-erp.setup.employee",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional"
+      }
+    ]
+  },
+  "transformation": {
+    "sql": "WITH departed_employees AS (\n  SELECT\n    e.name AS employee_id,\n    e.department AS department_id,\n    e.relieving_date\n  FROM employee AS e\n  WHERE e.status = 'Left'\n    AND e.relieving_date IS NOT NULL\n),\npost_relieving_attendance AS (\n  SELECT\n    a.employee AS employee_id,\n    COUNT(a.name) AS post_relieving_attendance_count\n  FROM attendance AS a\n  INNER JOIN departed_employees AS de\n    ON a.employee = de.employee_id\n  WHERE a.docstatus = 1\n    AND a.attendance_date >= de.relieving_date\n  GROUP BY a.employee\n),\npost_relieving_leaves AS (\n  SELECT\n    la.employee AS employee_id,\n    COUNT(la.name) AS post_relieving_leave_count\n  FROM leave_application AS la\n  INNER JOIN departed_employees AS de\n    ON la.employee = de.employee_id\n  WHERE la.status != 'Cancelled'\n    AND (la.from_date >= de.relieving_date OR la.to_date >= de.relieving_date)\n  GROUP BY la.employee\n),\naffected_departed_employees AS (\n  SELECT\n    de.employee_id,\n    de.department_id,\n    COALESCE(pra.post_relieving_attendance_count, 0) AS post_relieving_attendance_count,\n    COALESCE(prl.post_relieving_leave_count, 0) AS post_relieving_leave_count\n  FROM departed_employees AS de\n  LEFT JOIN post_relieving_attendance AS pra\n    ON de.employee_id = pra.employee_id\n  LEFT JOIN post_relieving_leaves AS prl\n    ON de.employee_id = prl.employee_id\n  WHERE COALESCE(pra.post_relieving_attendance_count, 0) > 0\n     OR COALESCE(prl.post_relieving_leave_count, 0) > 0\n)\nSELECT\n  ade.department_id,\n  d.department_name,\n  COUNT(ade.employee_id) AS affected_departed_employee_count,\n  SUM(ade.post_relieving_attendance_count) AS total_post_relieving_attendance_records,\n  SUM(ade.post_relieving_leave_count) AS total_post_relieving_leave_applications\nFROM affected_departed_employees AS ade\nINNER JOIN department AS d\n  ON ade.department_id = d.name\nGROUP BY ade.department_id, d.department_name\nORDER BY affected_departed_employee_count DESC",
+    "join_proofs": [
+      {
+        "cte": "post_relieving_attendance",
+        "left": "a",
+        "right": "de",
+        "proof": "direct_edge",
+        "edge_id": "e2",
+        "columns": [
+          "attendance.employee",
+          "employee.name"
+        ]
+      },
+      {
+        "cte": "post_relieving_leaves",
+        "left": "la",
+        "right": "de",
+        "proof": "direct_edge",
+        "edge_id": "e3",
+        "columns": [
+          "leave_application.employee",
+          "employee.name"
+        ]
+      },
+      {
+        "cte": "affected_departed_employees",
+        "left": "de",
+        "right": "pra",
+        "proof": "conformed_identity",
+        "identity_id": "employee_identity",
+        "columns": [
+          "employee.name",
+          "attendance.employee"
+        ],
+        "note": "Join pre-aggregated employee-level post-relieving attendance counts at employee grain to prevent chasm-trap fan-out."
+      },
+      {
+        "cte": "affected_departed_employees",
+        "left": "de",
+        "right": "prl",
+        "proof": "conformed_identity",
+        "identity_id": "employee_identity",
+        "columns": [
+          "employee.name",
+          "leave_application.employee"
+        ],
+        "note": "Join pre-aggregated employee-level post-relieving leave counts at employee grain to prevent chasm-trap fan-out."
+      },
+      {
+        "cte": "final",
+        "left": "ade",
+        "right": "d",
+        "proof": "direct_edge",
+        "edge_id": "e1",
+        "columns": [
+          "employee.department",
+          "department.name"
+        ]
+      }
+    ],
+    "param_bindings": [],
+    "cte_grains": [
+      {
+        "cte": "departed_employees",
+        "keys": [
+          "employee_id"
+        ],
+        "description": "One row per departed employee with a recorded relieving date."
+      },
+      {
+        "cte": "post_relieving_attendance",
+        "keys": [
+          "employee_id"
+        ],
+        "description": "Pre-aggregated count of submitted attendance records on or after relieving date per employee."
+      },
+      {
+        "cte": "post_relieving_leaves",
+        "keys": [
+          "employee_id"
+        ],
+        "description": "Pre-aggregated count of non-cancelled leave applications covering dates on or after relieving date per employee."
+      },
+      {
+        "cte": "affected_departed_employees",
+        "keys": [
+          "employee_id"
+        ],
+        "description": "Departed employees with at least one post-relieving attendance record or leave application."
+      },
+      {
+        "cte": "final",
+        "keys": [
+          "department_id"
+        ],
+        "description": "Departments with departed employees who still recorded attendance or leave applications on or after relieving date."
+      }
+    ],
+    "outputs": [
+      {
+        "name": "departments_with_post_relieving_activity",
+        "cte": "final",
+        "grain": [
+          "department_id"
+        ],
+        "description": "Departments ranked by number of departed employees who recorded attendance or leave applications on or after their relieving date."
+      }
+    ]
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "status": "final",
+  "resolution": "unresolved",
+  "question": "Which active projects have the most overdue open tasks and the highest total actual task hours logged against them?",
+  "objective": "Rank active projects by their count of overdue open tasks and total actual task hours logged against them.",
+  "graph": {
+    "snapshot": {
+      "api_version": "1",
+      "version": "2026-12-07T05:45:39Z"
+    }
+  },
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "project_identity",
+        "name": "Project",
+        "description": "Identity of the Project document. The name column holds the complete population. A piece of work with tasks, time and costs.",
+        "synonyms": [],
+        "usage": {
+          "role": "subject",
+          "note": "Primary project entity whose active projects are to be ranked by overdue open task counts and logged actual task hours."
+        }
+      },
+      {
+        "identity_id": "task_identity",
+        "name": "Task",
+        "description": "",
+        "synonyms": [],
+        "usage": {
+          "role": "detail",
+          "note": "Work item entity tracking task status, expected completion date, and actual logged task hours."
+        }
+      }
+    ],
+    "links": []
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:frappe-erp.projects.project",
+        "qualified_name": "frappe-erp.projects.project",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabProject"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "project_identity",
+              "description": ""
+            }
+          ],
+          "description": "One row per Project document."
+        },
+        "descriptor": {
+          "display_name": "Project",
+          "description": "A piece of work with tasks, time and costs.",
+          "synonyms": [
+            "tabProject"
+          ],
+          "tags": [
+            "projects",
+            "erpnext"
+          ]
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C9275",
+            "name": "name",
+            "description": "Primary key of the Project document.",
+            "value_description": "Data",
+            "synonyms": [
+              "ID"
+            ]
+          },
+          {
+            "id": "C9283",
+            "name": "project_name",
+            "description": "Project Name",
+            "value_description": "Data",
+            "synonyms": []
+          },
+          {
+            "id": "C9271",
+            "name": "is_active",
+            "description": "Is Active",
+            "value_description": "Yes, No",
+            "synonyms": []
+          },
+          {
+            "id": "C9251",
+            "name": "actual_time",
+            "description": "Actual Time in hours (via Timesheet)",
+            "value_description": "Float",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D3305",
+            "identity_id": "project_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Project.",
+            "effective_description": "Primary key and complete population of Project.",
+            "unknown_fields": []
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Project master providing active flag and project-level actual_time, but with no catalog link to Task."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.projects.task",
+        "qualified_name": "frappe-erp.projects.task",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabTask"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "task_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per Task document."
+        },
+        "descriptor": {
+          "display_name": "Task",
+          "description": "A piece of work to be done, often part of a project.",
+          "synonyms": [
+            "tabTask"
+          ],
+          "tags": [
+            "projects",
+            "erpnext"
+          ]
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C9384",
+            "name": "name",
+            "description": "Primary key of the Task document.",
+            "value_description": "Data",
+            "synonyms": [
+              "ID"
+            ]
+          },
+          {
+            "id": "C9393",
+            "name": "status",
+            "description": "Status",
+            "value_description": "Open, Working, Pending Review, Overdue, Template, Completed, Cancelled",
+            "synonyms": []
+          },
+          {
+            "id": "C9373",
+            "name": "exp_end_date",
+            "description": "Expected End Date",
+            "value_description": "Datetime",
+            "synonyms": []
+          },
+          {
+            "id": "C9361",
+            "name": "actual_time",
+            "description": "Actual Time in Hours (via Timesheet)",
+            "value_description": "Float",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D3335",
+            "identity_id": "task_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Task.",
+            "effective_description": "Primary key and complete population of Task.",
+            "unknown_fields": []
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Task master holding status, exp_end_date, and actual_time, but lacking any project column or project_identity definition in the catalog."
+        }
+      }
+    ],
+    "edges": []
+  },
+  "gaps": {
+    "missing_project_task_link": {
+      "kind": "missing_link",
+      "description": "No direct dataset relationship, foreign-key column, or stated cross-entity link connects Task (task_identity) to Project (project_identity) in the published catalog. sql-database:frappe-erp.projects.task has no project column or project_identity definition, and zero datasets realize both project_identity and task_identity. All indirect 2-hop paths avoiding ubiquitous hubs (department, issue, project_template, sales_invoice, and timesheet via timesheet_detail) either represent hub coincidences, template definitions rather than live tasks, or optional downstream records (such as timesheets) that omit overdue open tasks with no logged time.",
+      "logical_entities": [
+        "project_identity",
+        "task_identity"
+      ],
+      "datasets": [
+        "sql-database:frappe-erp.projects.project",
+        "sql-database:frappe-erp.projects.task"
+      ],
+      "related_catalog_datasets": [
+        "sql-database:frappe-erp.projects.timesheet",
+        "sql-database:frappe-erp.projects.timesheet_detail",
+        "sql-database:frappe-erp.projects.project_template_task"
+      ]
+    }
+  },
+  "unresolved_reasons": [
+    "Blocking catalog gap (missing_project_task_link): sql-database:frappe-erp.projects.task contains no project foreign-key column and no project_identity entity definition, and zero datasets in the catalog realize both project_identity and task_identity (get_entity_definitions returned dataset_count = 0; no stated X<n> link exists).",
+    "None of the indirect 2-hop logical paths between project_identity and task_identity validly assign all overdue open tasks to their owning active project: department_identity is a scoping hub coincidence; project_template_identity links only template tasks; issue_identity and sales_invoice_identity cover only optional support or billed records; and timesheet_identity (via timesheet.parent_project and timesheet_detail.task, with many:many multiplicity and unmapped timesheet_detail.project_name) excludes overdue open tasks that have no timesheets logged against them."
+  ]
+}

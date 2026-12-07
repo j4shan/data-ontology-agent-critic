@@ -1,0 +1,558 @@
+{
+  "status": "draft",
+  "resolution": "unresolved",
+  "question": "Which customer requests have been converted into sales quote line items, and what is the total quoted value per customer request?",
+  "objective": "Trace customer requests to sales quote line items and compute total quoted value per customer request.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "cust_request_identity",
+        "name": "Customer Request",
+        "description": "Customer Request is one cust request from the Apache OFBiz request package in the order entity group.",
+        "synonyms": [
+          "CustRequest",
+          "Cust Request",
+          "CUST_REQUEST"
+        ],
+        "usage": {
+          "role": "subject",
+          "note": "Represents customer requests whose conversion into sales quote line items is being evaluated."
+        }
+      },
+      {
+        "identity_id": "cust_request_item_identity",
+        "name": "Customer Request Item",
+        "description": "Customer Request Item is one cust request item from the Apache OFBiz request package in the order entity group.",
+        "synonyms": [
+          "CustRequestItem",
+          "Cust Request Item",
+          "CUST_REQUEST_ITEM"
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Represents individual line items within a customer request."
+        }
+      },
+      {
+        "identity_id": "quote_identity",
+        "name": "Quote",
+        "description": "Quote is one quote from the Apache OFBiz quote package in the order entity group.",
+        "synonyms": [
+          "QUOTE"
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Represents sales quote headers grouping quote line items."
+        }
+      },
+      {
+        "identity_id": "quote_item_identity",
+        "name": "Quote Item",
+        "synonyms": [
+          "QuoteItem",
+          "QUOTE_ITEM"
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Represents individual sales quote line items carrying quoted quantities and unit prices."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "cust_request_item_identity",
+        "to_identity_id": "cust_request_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.order.cust_request_item"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X133",
+          "descriptions": [
+            "Customer Request Item belongs to Customer Request."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each customer request item belongs to a customer request."
+        }
+      },
+      {
+        "from_identity_id": "cust_request_identity",
+        "to_identity_id": "quote_item_identity",
+        "realizing_node_ids": [],
+        "stated": {
+          "id": "X139",
+          "descriptions": [
+            "Quote Item uses Customer Request."
+          ],
+          "multiplicity": "1:many",
+          "match_existence": "optional",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Stated business relationship linking customer requests to quote items, but unmapped in the physical catalog."
+        }
+      },
+      {
+        "from_identity_id": "cust_request_item_identity",
+        "to_identity_id": "quote_item_identity",
+        "realizing_node_ids": [],
+        "stated": {
+          "id": "X144",
+          "descriptions": [
+            "Quote Item uses Customer Request Item."
+          ],
+          "multiplicity": "1:many",
+          "match_existence": "optional",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Stated business relationship linking customer request items to quote items, but unmapped in the physical catalog."
+        }
+      },
+      {
+        "from_identity_id": "quote_item_identity",
+        "to_identity_id": "quote_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.order.quote_item"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X695",
+          "descriptions": [
+            "Quote Item belongs to Quote."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each quote line item belongs to one quote header."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:apache-ofbiz.order.cust_request",
+        "qualified_name": "apache-ofbiz.order.cust_request",
+        "descriptor": {
+          "display_name": "CustRequest",
+          "description": "Physical table cust_request holding one row per Customer Request in the order entity group."
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "cust_request"
+          }
+        },
+        "grain": "unknown",
+        "columns": [
+          {
+            "name": "cust_request_id",
+            "description": "Cust Request Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "cust_request_type_id",
+            "description": "Cust Request Type Id (identifier)."
+          },
+          {
+            "name": "status_id",
+            "description": "Status Id (identifier)."
+          },
+          {
+            "name": "cust_request_name",
+            "description": "Cust Request Name (name).",
+            "value_description": "OFBiz field type name."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "cust_request_identity",
+            "dataset_columns": [
+              "cust_request_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of CustRequest.",
+            "entity_expression": [
+              "[cust_request_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Customer request header dataset; catalog grain is explicitly unknown."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.order.cust_request_item",
+        "qualified_name": "apache-ofbiz.order.cust_request_item",
+        "descriptor": {
+          "display_name": "CustRequestItem",
+          "description": "Physical table cust_request_item holding one row per Customer Request Item in the order entity group.",
+          "synonyms": [
+            "Customer Request Item",
+            "Cust Request Item"
+          ],
+          "tags": [
+            "order",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "cust_request_item"
+          }
+        },
+        "grain": {
+          "description": "One row per CustRequestItem.",
+          "components": [
+            {
+              "identity_id": "cust_request_item_identity",
+              "dataset_columns": [
+                "cust_request_id",
+                "cust_request_item_seq_id"
+              ],
+              "description": "Primary key of CustRequestItem."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "cust_request_id",
+            "description": "Cust Request Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "cust_request_item_seq_id",
+            "description": "Cust Request Item Seq Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "product_id",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "quantity",
+            "description": "Quantity (fixed-point number).",
+            "value_description": "OFBiz field type fixed-point."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "cust_request_item_identity",
+            "dataset_columns": [
+              "cust_request_id",
+              "cust_request_item_seq_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of CustRequestItem.",
+            "entity_expression": [
+              "[cust_request_id, cust_request_item_seq_id]"
+            ]
+          },
+          {
+            "identity_id": "cust_request_identity",
+            "dataset_columns": [
+              "cust_request_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to CustRequest on cust_request_id.",
+            "entity_expression": [
+              "[cust_request_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Customer request line items referencing cust_request."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.order.quote",
+        "qualified_name": "apache-ofbiz.order.quote",
+        "descriptor": {
+          "display_name": "Quote",
+          "description": "Physical table quote holding one row per Quote in the order entity group.",
+          "tags": [
+            "order",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "quote"
+          }
+        },
+        "grain": {
+          "description": "One row per Quote.",
+          "components": [
+            {
+              "identity_id": "quote_identity",
+              "dataset_columns": [
+                "quote_id"
+              ],
+              "description": "Primary key of Quote."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "quote_id",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "quote_type_id",
+            "description": "Quote Type Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "status_id",
+            "description": "Status Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "quote_name",
+            "description": "Quote Name (name).",
+            "value_description": "OFBiz field type name."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "quote_identity",
+            "dataset_columns": [
+              "quote_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of Quote.",
+            "entity_expression": [
+              "[quote_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Quote header dataset carrying quote type and status."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.order.quote_item",
+        "qualified_name": "apache-ofbiz.order.quote_item",
+        "descriptor": {
+          "display_name": "QuoteItem",
+          "description": "Physical table quote_item holding one row per Quote Item in the order entity group.",
+          "synonyms": [
+            "Quote Item"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "quote_item"
+          }
+        },
+        "grain": {
+          "description": "One row per QuoteItem.",
+          "components": [
+            {
+              "identity_id": "quote_item_identity",
+              "dataset_columns": [
+                "quote_id",
+                "quote_item_seq_id"
+              ],
+              "description": "Primary key of QuoteItem."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "quote_id",
+            "description": "Quote Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "quote_item_seq_id",
+            "description": "Quote Item Seq Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "product_id",
+            "description": "Product Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "quantity",
+            "description": "Quantity (fixed-point number).",
+            "value_description": "OFBiz field type fixed-point."
+          },
+          {
+            "name": "quote_unit_price",
+            "description": "Quote Unit Price (currency amount)."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "quote_item_identity",
+            "dataset_columns": [
+              "quote_id",
+              "quote_item_seq_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of QuoteItem.",
+            "entity_expression": [
+              "[quote_id, quote_item_seq_id]"
+            ]
+          },
+          {
+            "identity_id": "quote_identity",
+            "dataset_columns": [
+              "quote_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to Quote on quote_id.",
+            "entity_expression": [
+              "[quote_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Quote line items carrying quantity and quote_unit_price, but lacking any cust_request_id or cust_request_item_seq_id reference."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "cust_request_identity",
+        "from_node_id": "sql-database:apache-ofbiz.order.cust_request_item",
+        "from_columns": [
+          "cust_request_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.order.cust_request",
+        "to_columns": [
+          "cust_request_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to CustRequest on cust_request_id.",
+        "to_description": "Primary key of CustRequest.",
+        "usage": {
+          "note": "Maps each customer request item to its parent customer request."
+        }
+      },
+      {
+        "edge_id": "e2",
+        "identity_id": "quote_identity",
+        "from_node_id": "sql-database:apache-ofbiz.order.quote_item",
+        "from_columns": [
+          "quote_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.order.quote",
+        "to_columns": [
+          "quote_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to Quote on quote_id.",
+        "to_description": "Primary key of Quote.",
+        "usage": {
+          "note": "Maps each quote item to its parent quote header."
+        }
+      }
+    ]
+  },
+  "unresolved_reasons": [
+    "Missing physical realization of stated customer-request-to-quote-item links (gap 'missing_cust_request_to_quote_item_link'): although 00_entity_relationships.yaml states relationships between cust_request_identity / cust_request_item_identity and quote_item_identity, sql-database:apache-ofbiz.order.quote_item contains no cust_request_id or cust_request_item_seq_id columns or entity definitions, and no bridge dataset in the catalog defines both customer request and quote entities. Bridging through generic shared hubs (party, product, product_store, work_effort) does not prove conversion lineage.",
+    "Blocking unknown dataset grain (gap 'cust_request_grain_unknown'): sql-database:apache-ofbiz.order.cust_request declares grain: 'unknown' in the catalog, prohibiting safe additive aggregation of total quoted value per customer request."
+  ],
+  "gaps": {
+    "missing_cust_request_to_quote_item_link": {
+      "kind": "missing_link",
+      "description": "Stated logical relationships (cust_request_identity -> quote_item_identity and cust_request_item_identity -> quote_item_identity) have no physical realizing dataset or foreign key columns in quote_item or any bridge table.",
+      "logical_entities": [
+        "cust_request_identity",
+        "cust_request_item_identity",
+        "quote_item_identity"
+      ],
+      "logical_links": [
+        {
+          "from_identity_id": "cust_request_identity",
+          "to_identity_id": "quote_item_identity"
+        },
+        {
+          "from_identity_id": "cust_request_item_identity",
+          "to_identity_id": "quote_item_identity"
+        }
+      ],
+      "datasets": [
+        "sql-database:apache-ofbiz.order.cust_request",
+        "sql-database:apache-ofbiz.order.cust_request_item",
+        "sql-database:apache-ofbiz.order.quote_item"
+      ]
+    },
+    "cust_request_grain_unknown": {
+      "kind": "metadata_unknown",
+      "description": "sql-database:apache-ofbiz.order.cust_request has grain: 'unknown' in order.yaml, blocking verified per-customer-request additive aggregation.",
+      "logical_entities": [
+        "cust_request_identity"
+      ],
+      "datasets": [
+        "sql-database:apache-ofbiz.order.cust_request"
+      ]
+    }
+  }
+}

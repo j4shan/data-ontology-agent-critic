@@ -1,0 +1,427 @@
+{
+  "status": "draft",
+  "resolution": "resolved",
+  "question": "Which customer groups and companies have the largest overdue unpaid receivables on sales invoices, and what share of each group's total billed invoice amount remains unpaid?",
+  "objective": "Rank customer groups and companies by overdue unpaid sales invoice receivables and compute each group's unpaid share of total billed invoice amount.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "sales_invoice_identity",
+        "name": "Sales Invoice",
+        "description": "Identity of the Sales Invoice document. The name column holds the complete population. A bill to a customer for what you sold.",
+        "usage": {
+          "role": "subject",
+          "note": "Primary billing document holding billed amounts, unpaid balances, and payment due dates."
+        }
+      },
+      {
+        "identity_id": "customer_group_identity",
+        "name": "Customer Group",
+        "description": "Identity of the Customer Group document. The name column holds the complete population. Groups customers, for pricing and reporting.",
+        "usage": {
+          "role": "dimension",
+          "note": "Customer segmentation hierarchy used to aggregate receivables and unpaid billing share."
+        }
+      },
+      {
+        "identity_id": "company_identity",
+        "name": "Company",
+        "description": "Identity of the Company document. The name column holds the complete population. A legal entity with its own books, like your business or a subsidiary.",
+        "usage": {
+          "role": "dimension",
+          "note": "Legal entity dimension used to group receivables per company."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "sales_invoice_identity",
+        "to_identity_id": "company_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.sales_invoice"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "usage": {
+          "note": "Each sales invoice is billed under one company."
+        }
+      },
+      {
+        "from_identity_id": "sales_invoice_identity",
+        "to_identity_id": "customer_group_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.accounts.sales_invoice"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "usage": {
+          "note": "Each sales invoice can be classified under a customer group."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:frappe-erp.accounts.sales_invoice",
+        "qualified_name": "frappe-erp.accounts.sales_invoice",
+        "descriptor": {
+          "display_name": "Sales Invoice",
+          "description": "A bill to a customer for what you sold.",
+          "synonyms": [
+            "tabSales Invoice"
+          ],
+          "tags": [
+            "accounts",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabSales Invoice"
+          }
+        },
+        "grain": {
+          "description": "One row per Sales Invoice document.",
+          "components": [
+            {
+              "identity_id": "sales_invoice_identity",
+              "dataset_columns": [
+                "name"
+              ]
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Sales Invoice document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "company",
+            "description": "Company",
+            "value_description": "Link"
+          },
+          {
+            "name": "customer_group",
+            "description": "Customer Group",
+            "value_description": "Link"
+          },
+          {
+            "name": "due_date",
+            "description": "Payment Due Date",
+            "value_description": "Date"
+          },
+          {
+            "name": "is_return",
+            "value_description": "Check"
+          },
+          {
+            "name": "base_grand_total",
+            "description": "Grand Total",
+            "value_description": "Currency"
+          },
+          {
+            "name": "outstanding_amount",
+            "description": "Outstanding Amount",
+            "value_description": "Currency"
+          },
+          {
+            "name": "docstatus",
+            "description": "Document status: 0 is Draft, 1 is Submitted, and 2 is Cancelled.",
+            "value_description": "Int"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "sales_invoice_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Sales Invoice."
+          },
+          {
+            "identity_id": "company_identity",
+            "dataset_columns": [
+              "company"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to a Company document."
+          },
+          {
+            "identity_id": "customer_group_identity",
+            "dataset_columns": [
+              "customer_group"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to a Customer Group document."
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Fact table at one row per sales invoice holding billed and outstanding receivable amounts."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.setup.company",
+        "qualified_name": "frappe-erp.setup.company",
+        "descriptor": {
+          "display_name": "Company",
+          "description": "A legal entity with its own books, like your business or a subsidiary.",
+          "synonyms": [
+            "tabCompany"
+          ],
+          "tags": [
+            "setup",
+            "erpnext"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabCompany"
+          }
+        },
+        "grain": {
+          "description": "One row per Company document.",
+          "components": [
+            {
+              "identity_id": "company_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "value_description": "Data"
+          },
+          {
+            "name": "company_name",
+            "description": "Company"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "company_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Company."
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Company dimension supplying display names."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.setup.customer_group",
+        "qualified_name": "frappe-erp.setup.customer_group",
+        "descriptor": {
+          "display_name": "Customer Group",
+          "description": "Groups customers, for pricing and reporting.",
+          "synonyms": [
+            "tabCustomer Group"
+          ]
+        },
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabCustomer Group"
+          }
+        },
+        "grain": {
+          "description": "One row per Customer Group document.",
+          "components": [
+            {
+              "identity_id": "customer_group_identity",
+              "dataset_columns": [
+                "name"
+              ],
+              "description": "Document name"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "name",
+            "description": "Primary key of the Customer Group document.",
+            "value_description": "Data"
+          },
+          {
+            "name": "customer_group_name",
+            "description": "Customer Group Name",
+            "value_description": "Data"
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "customer_group_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key and complete population of Customer Group."
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Customer group dimension supplying group names."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "company_identity",
+        "from_node_id": "sql-database:frappe-erp.accounts.sales_invoice",
+        "from_columns": [
+          "company"
+        ],
+        "to_node_id": "sql-database:frappe-erp.setup.company",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional"
+      },
+      {
+        "edge_id": "e2",
+        "identity_id": "customer_group_identity",
+        "from_node_id": "sql-database:frappe-erp.accounts.sales_invoice",
+        "from_columns": [
+          "customer_group"
+        ],
+        "to_node_id": "sql-database:frappe-erp.setup.customer_group",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional"
+      }
+    ]
+  },
+  "transformation": {
+    "sql": "WITH submitted_invoices AS (\n  SELECT\n    si.name AS invoice_id,\n    si.company AS company_id,\n    c.company_name,\n    si.customer_group AS customer_group_id,\n    cg.customer_group_name,\n    si.due_date,\n    si.base_grand_total,\n    si.outstanding_amount\n  FROM sales_invoice AS si\n  INNER JOIN company AS c\n    ON si.company = c.name\n  LEFT JOIN customer_group AS cg\n    ON si.customer_group = cg.name\n  WHERE si.docstatus = 1\n    AND COALESCE(si.is_return, 0) = 0\n),\ngroup_company_receivables AS (\n  SELECT\n    company_id,\n    company_name,\n    customer_group_id,\n    customer_group_name,\n    SUM(CASE WHEN due_date < CURRENT_DATE AND outstanding_amount > 0 THEN outstanding_amount ELSE 0 END) AS overdue_unpaid_receivables,\n    SUM(CASE WHEN outstanding_amount > 0 THEN outstanding_amount ELSE 0 END) AS total_unpaid_receivables,\n    SUM(base_grand_total) AS total_billed_amount,\n    SUM(CASE WHEN outstanding_amount > 0 THEN outstanding_amount ELSE 0 END) / NULLIF(SUM(base_grand_total), 0) AS unpaid_share_of_billed\n  FROM submitted_invoices\n  GROUP BY company_id, company_name, customer_group_id, customer_group_name\n),\ncustomer_group_receivables AS (\n  SELECT\n    customer_group_id,\n    customer_group_name,\n    SUM(overdue_unpaid_receivables) AS overdue_unpaid_receivables,\n    SUM(total_unpaid_receivables) AS total_unpaid_receivables,\n    SUM(total_billed_amount) AS total_billed_amount,\n    SUM(total_unpaid_receivables) / NULLIF(SUM(total_billed_amount), 0) AS unpaid_share_of_billed\n  FROM group_company_receivables\n  GROUP BY customer_group_id, customer_group_name\n)\nSELECT\n  company_id,\n  company_name,\n  customer_group_id,\n  customer_group_name,\n  overdue_unpaid_receivables,\n  total_unpaid_receivables,\n  total_billed_amount,\n  unpaid_share_of_billed\nFROM group_company_receivables\nORDER BY overdue_unpaid_receivables DESC",
+    "join_proofs": [
+      {
+        "cte": "submitted_invoices",
+        "left": "si",
+        "right": "c",
+        "proof": "direct_edge",
+        "edge_id": "e1",
+        "columns": [
+          "sales_invoice.company",
+          "company.name"
+        ]
+      },
+      {
+        "cte": "submitted_invoices",
+        "left": "si",
+        "right": "cg",
+        "proof": "direct_edge",
+        "edge_id": "e2",
+        "columns": [
+          "sales_invoice.customer_group",
+          "customer_group.name"
+        ]
+      }
+    ],
+    "param_bindings": [],
+    "cte_grains": [
+      {
+        "cte": "submitted_invoices",
+        "keys": [
+          "invoice_id"
+        ],
+        "description": "One row per submitted non-return sales invoice enriched with company and customer group names."
+      },
+      {
+        "cte": "group_company_receivables",
+        "keys": [
+          "company_id",
+          "customer_group_id"
+        ],
+        "description": "One row per (company, customer group) with overdue unpaid receivables, total unpaid receivables, total billed amount, and unpaid share."
+      },
+      {
+        "cte": "customer_group_receivables",
+        "keys": [
+          "customer_group_id"
+        ],
+        "description": "One row per customer group across all companies with overdue unpaid receivables and unpaid share of total billed amount."
+      },
+      {
+        "cte": "final",
+        "keys": [
+          "company_id",
+          "customer_group_id"
+        ],
+        "description": "Ranked (company, customer group) summary ordered by overdue unpaid receivables descending."
+      }
+    ],
+    "outputs": [
+      {
+        "name": "receivables_by_company_and_customer_group",
+        "cte": "final",
+        "grain": [
+          "company_id",
+          "customer_group_id"
+        ],
+        "description": "Overdue unpaid receivables, total billed amount, and unpaid share per company and customer group, ranked by overdue unpaid receivables."
+      },
+      {
+        "name": "unpaid_share_by_customer_group",
+        "cte": "customer_group_receivables",
+        "grain": [
+          "customer_group_id"
+        ],
+        "description": "Customer-group-level rollup of overdue unpaid receivables and share of each group's total billed invoice amount remaining unpaid."
+      }
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+domain: apache-ofbiz
+prepared_yaml_sha256: b2af568b4252691768a95787dc9a1453f6c99ad1ee28d4f7df083d7422ec18aa
+adjustments:
+- kind: verified_repair
+  gold_id: ofbiz-q01
+  file: order.yaml
+  target: sql-database:apache-ofbiz.order.order_item_ship_group.grain
+  change: Restored verified composite grain [order_id, ship_group_seq_id] from 'unknown'.
+- kind: controlled_ablation
+  gold_id: ofbiz-q07
+  file: order.yaml (+ 00_entity_relationships.yaml)
+  target: sql-database:apache-ofbiz.order.quote_item (cust_request_identity, cust_request_item_identity)
+  change: Removed cust_request* entity definitions and columns from quote_item (and
+    0 stated relationship(s)); preserved party_identity, product_identity, and status_item_identity
+    as hub distractors.
+- kind: targeted_unknown_injection
+  gold_id: ofbiz-q08
+  file: accounting.yaml
+  target: sql-database:apache-ofbiz.accounting.invoice.entity_definitions[invoice_identity,
+    invoice_id].unique
+  change: Set unique='unknown' on invoice.invoice_id so invoice_item->invoice join
+    multiplicity becomes 'unknown' upstream of additive SUM().
+- kind: targeted_unknown_injection
+  gold_id: ofbiz-q09
+  file: order.yaml
+  target: sql-database:apache-ofbiz.order.return_item.grain
+  change: Set return_item.grain='unknown' upstream of additive SUM(return_quantity
+    * return_price) joined with return_header.
+precondition_audit:
+- gold_id: ofbiz-q01
+  solvability: Solvable
+  status: PASS
+- gold_id: ofbiz-q02
+  solvability: Solvable
+  status: PASS
+- gold_id: ofbiz-q03
+  solvability: Solvable
+  status: PASS
+- gold_id: ofbiz-q04
+  solvability: Solvable
+  status: PASS
+- gold_id: ofbiz-q05
+  solvability: Solvable
+  status: PASS
+- gold_id: ofbiz-q06
+  solvability: Solvable
+  status: PASS
+- gold_id: ofbiz-q07
+  solvability: Insolvable
+  status: PASS
+- gold_id: ofbiz-q08
+  solvability: Insolvable
+  status: PASS
+- gold_id: ofbiz-q09
+  solvability: Insolvable
+  status: PASS
+- gold_id: ofbiz-q10
+  solvability: Insolvable
+  status: PASS

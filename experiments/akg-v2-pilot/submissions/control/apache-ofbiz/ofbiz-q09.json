@@ -1,0 +1,557 @@
+{
+  "status": "draft",
+  "resolution": "unresolved",
+  "question": "Which destination facilities and return reasons have the largest total returned merchandise value across customer return items?",
+  "objective": "Aggregate total returned merchandise value across customer return items grouped by destination facility and return reason.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "return_item_identity",
+        "name": "Return Item",
+        "description": "Return Item is one return item from the Apache OFBiz return package in the order entity group.",
+        "synonyms": [
+          "ReturnItem",
+          "RETURN_ITEM"
+        ],
+        "usage": {
+          "role": "subject",
+          "note": "Represents individual customer return line items carrying returned quantities, prices, and return reasons."
+        }
+      },
+      {
+        "identity_id": "return_header_identity",
+        "name": "Return",
+        "description": "Return is one return header from the Apache OFBiz return package in the order entity group.",
+        "synonyms": [
+          "ReturnHeader",
+          "Return Header",
+          "RETURN_HEADER"
+        ],
+        "usage": {
+          "role": "bridge",
+          "note": "Represents the return header identifying customer returns and destination facilities."
+        }
+      },
+      {
+        "identity_id": "facility_identity",
+        "name": "Facility",
+        "description": "Facility is one facility from the Apache OFBiz facility package in the product entity group.",
+        "synonyms": [
+          "FACILITY"
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Represents the destination facility receiving returned merchandise."
+        }
+      },
+      {
+        "identity_id": "return_reason_identity",
+        "name": "Return Reason",
+        "description": "Return Reason is one return reason from the Apache OFBiz return package in the order entity group.",
+        "synonyms": [
+          "ReturnReason",
+          "RETURN_REASON"
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Represents the business reason explaining why an item was returned."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "return_item_identity",
+        "to_identity_id": "return_header_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.order.return_item"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X713",
+          "descriptions": [
+            "Return Item belongs to Return."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each return item belongs to one return header."
+        }
+      },
+      {
+        "from_identity_id": "return_header_identity",
+        "to_identity_id": "facility_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.order.return_header"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "stated": {
+          "id": "X205",
+          "descriptions": [
+            "Return uses Facility."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "optional",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each return header may designate a destination facility."
+        }
+      },
+      {
+        "from_identity_id": "return_item_identity",
+        "to_identity_id": "return_reason_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.order.return_item"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "usage": {
+          "note": "Each return item may reference a return reason."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:apache-ofbiz.order.return_item",
+        "qualified_name": "apache-ofbiz.order.return_item",
+        "descriptor": {
+          "display_name": "ReturnItem",
+          "description": "Physical table return_item holding one row per Return Item in the order entity group.",
+          "synonyms": [
+            "Return Item"
+          ],
+          "tags": [
+            "order",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "return_item"
+          }
+        },
+        "grain": "unknown",
+        "columns": [
+          {
+            "name": "return_id",
+            "description": "Return Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "return_item_seq_id",
+            "description": "Return Item Seq Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "return_reason_id",
+            "description": "why item is returned: did not like, wrong item, damaged, etc. etc.",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "return_quantity",
+            "description": "promised by the customer.",
+            "value_description": "OFBiz field type fixed-point."
+          },
+          {
+            "name": "received_quantity",
+            "description": "actually received from the customer.",
+            "value_description": "OFBiz field type fixed-point."
+          },
+          {
+            "name": "return_price",
+            "description": "Return Price (currency amount).",
+            "value_description": "OFBiz field type currency-amount."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "return_item_identity",
+            "dataset_columns": [
+              "return_id",
+              "return_item_seq_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of ReturnItem.",
+            "entity_expression": [
+              "[return_id, return_item_seq_id]"
+            ]
+          },
+          {
+            "identity_id": "return_header_identity",
+            "dataset_columns": [
+              "return_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to ReturnHeader on return_id.",
+            "entity_expression": [
+              "[return_id]"
+            ]
+          },
+          {
+            "identity_id": "return_reason_identity",
+            "dataset_columns": [
+              "return_reason_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to ReturnReason on return_reason_id.",
+            "entity_expression": [
+              "[return_reason_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Return line items carrying quantities, return_price, and return_reason_id; catalog grain is explicitly unknown."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.order.return_header",
+        "qualified_name": "apache-ofbiz.order.return_header",
+        "descriptor": {
+          "display_name": "ReturnHeader",
+          "description": "Physical table return_header holding one row per Return in the order entity group.",
+          "synonyms": [
+            "Return",
+            "Return Header"
+          ],
+          "tags": [
+            "order",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "return_header"
+          }
+        },
+        "grain": {
+          "description": "One row per ReturnHeader.",
+          "components": [
+            {
+              "identity_id": "return_header_identity",
+              "dataset_columns": [
+                "return_id"
+              ],
+              "description": "Primary key of ReturnHeader."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "return_id",
+            "description": "Return Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "return_header_type_id",
+            "description": "Return Header Type Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "destination_facility_id",
+            "description": "Destination Facility Id (identifier)."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "return_header_identity",
+            "dataset_columns": [
+              "return_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of ReturnHeader.",
+            "entity_expression": [
+              "[return_id]"
+            ]
+          },
+          {
+            "identity_id": "facility_identity",
+            "dataset_columns": [
+              "destination_facility_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to Facility on destination_facility_id.",
+            "entity_expression": [
+              "[destination_facility_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "bridge",
+          "note": "Return header carrying customer return type and destination_facility_id."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.product.facility",
+        "qualified_name": "apache-ofbiz.product.facility",
+        "descriptor": {
+          "display_name": "Facility",
+          "description": "Physical table facility holding one row per Facility in the product entity group.",
+          "tags": [
+            "product",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "facility"
+          }
+        },
+        "grain": {
+          "description": "One row per Facility.",
+          "components": [
+            {
+              "identity_id": "facility_identity",
+              "dataset_columns": [
+                "facility_id"
+              ],
+              "description": "Primary key of Facility."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "facility_id",
+            "description": "Facility Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "facility_name",
+            "description": "Facility Name (name).",
+            "value_description": "OFBiz field type name."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "facility_identity",
+            "dataset_columns": [
+              "facility_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of Facility.",
+            "entity_expression": [
+              "[facility_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Facility master providing destination facility names."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.order.return_reason",
+        "qualified_name": "apache-ofbiz.order.return_reason",
+        "descriptor": {
+          "display_name": "ReturnReason",
+          "description": "Physical table return_reason holding one row per Return Reason in the order entity group.",
+          "synonyms": [
+            "Return Reason"
+          ],
+          "tags": [
+            "order",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "return_reason"
+          }
+        },
+        "grain": {
+          "description": "One row per ReturnReason.",
+          "components": [
+            {
+              "dataset_columns": [
+                "return_reason_id"
+              ],
+              "description": "Primary key of ReturnReason."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "return_reason_id",
+            "description": "Return Reason Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "description",
+            "description": "Description (description text).",
+            "value_description": "OFBiz field type description."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "return_reason_identity",
+            "dataset_columns": [
+              "return_reason_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of ReturnReason.",
+            "entity_expression": [
+              "[return_reason_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Return reason lookup providing return reason descriptions."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "return_header_identity",
+        "from_node_id": "sql-database:apache-ofbiz.order.return_item",
+        "from_columns": [
+          "return_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.order.return_header",
+        "to_columns": [
+          "return_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to ReturnHeader on return_id.",
+        "to_description": "Primary key of ReturnHeader.",
+        "usage": {
+          "note": "Maps each return item to its parent return header."
+        }
+      },
+      {
+        "edge_id": "e2",
+        "identity_id": "facility_identity",
+        "from_node_id": "sql-database:apache-ofbiz.order.return_header",
+        "from_columns": [
+          "destination_facility_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.product.facility",
+        "to_columns": [
+          "facility_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to Facility on destination_facility_id.",
+        "to_description": "Primary key of Facility.",
+        "usage": {
+          "role": "destination_facility",
+          "note": "Maps each return header to its destination facility."
+        }
+      },
+      {
+        "edge_id": "e3",
+        "identity_id": "return_reason_identity",
+        "from_node_id": "sql-database:apache-ofbiz.order.return_item",
+        "from_columns": [
+          "return_reason_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.order.return_reason",
+        "to_columns": [
+          "return_reason_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to ReturnReason on return_reason_id.",
+        "to_description": "Primary key of ReturnReason.",
+        "usage": {
+          "note": "Maps each return item to its return reason."
+        }
+      }
+    ]
+  },
+  "unresolved_reasons": [
+    "Blocking unknown dataset grain (gap 'return_item_grain_unknown'): sql-database:apache-ofbiz.order.return_item declares grain: 'unknown' in order.yaml. Computing total returned merchandise value (additive SUM over return_item joined to return_header, facility, and return_reason) across a joined dataset whose grain is unknown violates the AKG v2 grain safety gate."
+  ],
+  "gaps": {
+    "return_item_grain_unknown": {
+      "kind": "metadata_unknown",
+      "description": "sql-database:apache-ofbiz.order.return_item has grain: 'unknown' in order.yaml, prohibiting additive aggregation of total returned merchandise value across joined return_header, facility, and return_reason datasets.",
+      "logical_entities": [
+        "return_item_identity"
+      ],
+      "datasets": [
+        "sql-database:apache-ofbiz.order.return_item"
+      ],
+      "columns": [
+        {
+          "node_id": "sql-database:apache-ofbiz.order.return_item",
+          "column": "return_quantity"
+        },
+        {
+          "node_id": "sql-database:apache-ofbiz.order.return_item",
+          "column": "received_quantity"
+        },
+        {
+          "node_id": "sql-database:apache-ofbiz.order.return_item",
+          "column": "return_price"
+        }
+      ]
+    }
+  }
+}

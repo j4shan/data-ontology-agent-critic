@@ -1,0 +1,644 @@
+{
+  "status": "final",
+  "resolution": "unresolved",
+  "question": "Which warehouses and item groups carry the highest total reserved inventory value across warehouse stock bins?",
+  "objective": "Aggregate and rank total reserved inventory value by warehouse and item group across warehouse stock bins.",
+  "graph": {
+    "snapshot": {
+      "api_version": "1",
+      "version": "2026-12-07T05:45:39Z"
+    }
+  },
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "bin_identity",
+        "name": "Bin",
+        "description": "Identity of the Bin document. The name column holds the complete population.",
+        "synonyms": [],
+        "usage": {
+          "role": "subject",
+          "note": "Primary warehouse stock bin entity holding reserved inventory quantities and valuation rates."
+        }
+      },
+      {
+        "identity_id": "warehouse_identity",
+        "name": "Warehouse",
+        "description": "Identity of the Warehouse document. The name column holds the complete population. A place where you keep stock.",
+        "synonyms": [],
+        "usage": {
+          "role": "dimension",
+          "note": "Storage location dimension for grouping reserved inventory value."
+        }
+      },
+      {
+        "identity_id": "item_identity",
+        "name": "Item",
+        "description": "Identity of the Item document. The name column holds the complete population. A product or service you buy, sell or keep in stock.",
+        "synonyms": [],
+        "usage": {
+          "role": "bridge",
+          "note": "Product master bridging stock bins to item groups."
+        }
+      },
+      {
+        "identity_id": "item_group_identity",
+        "name": "Item Group",
+        "description": "Identity of the Item Group document. The name column holds the complete population. Groups items, for pricing, defaults and reporting.",
+        "synonyms": [],
+        "usage": {
+          "role": "dimension",
+          "note": "Product category dimension for grouping reserved inventory value."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "bin_identity",
+        "to_identity_id": "warehouse_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.stock.bin"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "common_dataset_count": 1,
+        "stated": {
+          "id": "X91",
+          "descriptions": [
+            "Bin stores stock in Warehouse."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional",
+          "unknown_fields": []
+        },
+        "usage": {
+          "note": "Each stock bin belongs to a single warehouse."
+        }
+      },
+      {
+        "from_identity_id": "bin_identity",
+        "to_identity_id": "item_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.stock.bin"
+        ],
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "common_dataset_count": 1,
+        "stated": {
+          "id": "X90",
+          "descriptions": [
+            "Bin specifies Item."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional",
+          "unknown_fields": []
+        },
+        "usage": {
+          "note": "Each stock bin tracks a single item."
+        }
+      },
+      {
+        "from_identity_id": "item_identity",
+        "to_identity_id": "item_group_identity",
+        "realizing_node_ids": [
+          "sql-database:frappe-erp.stock.item"
+        ],
+        "multiplicities": [
+          "many:1",
+          "many:many"
+        ],
+        "match_existences": [
+          "always",
+          "unknown"
+        ],
+        "common_dataset_count": 23,
+        "usage": {
+          "note": "Each item belongs to one item group."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:frappe-erp.stock.bin",
+        "qualified_name": "frappe-erp.stock.bin",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabBin"
+          }
+        },
+        "grain": "unknown",
+        "descriptor": {
+          "display_name": "Bin",
+          "description": "The Bin document in the Stock module.",
+          "synonyms": [
+            "tabBin"
+          ],
+          "tags": []
+        },
+        "unknown_fields": [
+          "grain"
+        ],
+        "columns": [
+          {
+            "id": "C11091",
+            "name": "name",
+            "description": "Primary key of the Bin document.",
+            "value_description": "Data",
+            "synonyms": [
+              "ID"
+            ]
+          },
+          {
+            "id": "C11104",
+            "name": "warehouse",
+            "description": "Warehouse",
+            "value_description": "Link",
+            "synonyms": []
+          },
+          {
+            "id": "C11088",
+            "name": "item_code",
+            "description": "Item Code",
+            "value_description": "",
+            "synonyms": []
+          },
+          {
+            "id": "C11096",
+            "name": "reserved_qty",
+            "description": "Reserved Qty",
+            "value_description": "Float",
+            "synonyms": []
+          },
+          {
+            "id": "C11097",
+            "name": "reserved_qty_for_production",
+            "description": "Reserved Qty for Production",
+            "value_description": "Float",
+            "synonyms": []
+          },
+          {
+            "id": "C11099",
+            "name": "reserved_qty_for_sub_contract",
+            "description": "Reserved Qty for Subcontract",
+            "value_description": "Float",
+            "synonyms": []
+          },
+          {
+            "id": "C11098",
+            "name": "reserved_qty_for_production_plan",
+            "description": "Reserved Qty for Production Plan",
+            "value_description": "Float",
+            "synonyms": []
+          },
+          {
+            "id": "C11100",
+            "name": "reserved_stock",
+            "description": "Reserved Stock",
+            "value_description": "Float",
+            "synonyms": []
+          },
+          {
+            "id": "C11103",
+            "name": "valuation_rate",
+            "description": "Valuation Rate",
+            "value_description": "Float",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D3936",
+            "identity_id": "bin_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Bin.",
+            "effective_description": "Primary key and complete population of Bin.",
+            "unknown_fields": []
+          },
+          {
+            "id": "D3942",
+            "identity_id": "warehouse_identity",
+            "dataset_columns": [
+              "warehouse"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[warehouse]"
+            ],
+            "description": "Reference to a Warehouse document.",
+            "effective_description": "Reference to a Warehouse document.",
+            "unknown_fields": []
+          },
+          {
+            "id": "D3938",
+            "identity_id": "item_identity",
+            "dataset_columns": [
+              "item_code"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[item_code]"
+            ],
+            "description": "Reference to a Item document.",
+            "effective_description": "Reference to a Item document.",
+            "unknown_fields": []
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Warehouse stock bin dataset whose catalog grain is explicitly 'unknown' (unknown_fields: ['grain']), blocking safe additive aggregation of reserved inventory value."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.stock.warehouse",
+        "qualified_name": "frappe-erp.stock.warehouse",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabWarehouse"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "warehouse_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per Warehouse document."
+        },
+        "descriptor": {
+          "display_name": "Warehouse",
+          "description": "A place where you keep stock.",
+          "synonyms": [
+            "tabWarehouse"
+          ],
+          "tags": [
+            "stock",
+            "erpnext"
+          ]
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C12957",
+            "name": "name",
+            "description": "Primary key of the Warehouse document.",
+            "value_description": "Data",
+            "synonyms": []
+          },
+          {
+            "id": "C12965",
+            "name": "warehouse_name",
+            "description": "Warehouse Name",
+            "value_description": "Data",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D4594",
+            "identity_id": "warehouse_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Warehouse.",
+            "effective_description": "Primary key and complete population of Warehouse.",
+            "unknown_fields": []
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Warehouse master dimension."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.stock.item",
+        "qualified_name": "frappe-erp.stock.item",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabItem"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "item_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per Item document."
+        },
+        "descriptor": {
+          "display_name": "Item",
+          "description": "A product or service you buy, sell or keep in stock.",
+          "synonyms": [
+            "tabItem"
+          ],
+          "tags": [
+            "stock",
+            "erpnext"
+          ]
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C11440",
+            "name": "name",
+            "description": "Primary key of the Item document.",
+            "value_description": "Data",
+            "synonyms": []
+          },
+          {
+            "id": "C11432",
+            "name": "item_group",
+            "description": "Item Group",
+            "value_description": "Link",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D4046",
+            "identity_id": "item_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Item.",
+            "effective_description": "Primary key and complete population of Item.",
+            "unknown_fields": []
+          },
+          {
+            "id": "D4045",
+            "identity_id": "item_group_identity",
+            "dataset_columns": [
+              "item_group"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[item_group]"
+            ],
+            "description": "Reference to a Item Group document.",
+            "effective_description": "Reference to a Item Group document.",
+            "unknown_fields": []
+          }
+        ],
+        "usage": {
+          "role": "bridge",
+          "note": "Item master bridging Bin to Item Group."
+        }
+      },
+      {
+        "node_id": "sql-database:frappe-erp.setup.item_group",
+        "qualified_name": "frappe-erp.setup.item_group",
+        "accessor": {
+          "kind": "mariadb",
+          "endpoint": "mariadb.frappe.internal",
+          "labels": {},
+          "properties": {
+            "database": "frappe",
+            "schema": "frappe",
+            "object": "tabItem Group"
+          }
+        },
+        "grain": {
+          "components": [
+            {
+              "dataset_columns": [
+                "name"
+              ],
+              "identity_id": "item_group_identity",
+              "description": "Document name"
+            }
+          ],
+          "description": "One row per Item Group document."
+        },
+        "descriptor": {
+          "display_name": "Item Group",
+          "description": "Groups items, for pricing, defaults and reporting.",
+          "synonyms": [],
+          "tags": [
+            "setup",
+            "erpnext"
+          ]
+        },
+        "unknown_fields": [],
+        "columns": [
+          {
+            "id": "C10825",
+            "name": "name",
+            "description": "Primary key of the Item Group document.",
+            "value_description": "Data",
+            "synonyms": [
+              "ID"
+            ]
+          },
+          {
+            "id": "C10821",
+            "name": "item_group_name",
+            "description": "Item Group Name",
+            "value_description": "Data",
+            "synonyms": []
+          }
+        ],
+        "entity_definitions": [
+          {
+            "id": "D3844",
+            "identity_id": "item_group_identity",
+            "dataset_columns": [
+              "name"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "entity_expression": [
+              "[name]"
+            ],
+            "description": "Primary key and complete population of Item Group.",
+            "effective_description": "Primary key and complete population of Item Group.",
+            "unknown_fields": []
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Item Group master dimension."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "D3942-D4594",
+        "identity_id": "warehouse_identity",
+        "from_node_id": "sql-database:frappe-erp.stock.bin",
+        "from_definition_id": "D3942",
+        "from_columns": [
+          "warehouse"
+        ],
+        "to_node_id": "sql-database:frappe-erp.stock.warehouse",
+        "to_definition_id": "D4594",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to a Warehouse document.",
+        "to_description": "Primary key and complete population of Warehouse."
+      },
+      {
+        "edge_id": "D3938-D4046",
+        "identity_id": "item_identity",
+        "from_node_id": "sql-database:frappe-erp.stock.bin",
+        "from_definition_id": "D3938",
+        "from_columns": [
+          "item_code"
+        ],
+        "to_node_id": "sql-database:frappe-erp.stock.item",
+        "to_definition_id": "D4046",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to a Item document.",
+        "to_description": "Primary key and complete population of Item."
+      },
+      {
+        "edge_id": "D3844-D4045",
+        "identity_id": "item_group_identity",
+        "from_node_id": "sql-database:frappe-erp.stock.item",
+        "from_definition_id": "D4045",
+        "from_columns": [
+          "item_group"
+        ],
+        "to_node_id": "sql-database:frappe-erp.setup.item_group",
+        "to_definition_id": "D3844",
+        "to_columns": [
+          "name"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "always",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to a Item Group document.",
+        "to_description": "Primary key and complete population of Item Group."
+      }
+    ]
+  },
+  "gaps": {
+    "unknown_bin_grain": {
+      "kind": "metadata_unknown",
+      "description": "sql-database:frappe-erp.stock.bin declares grain: 'unknown' (unknown_fields: ['grain']). Because the record boundary of Bin is unverified in the catalog, additive SUM aggregation of reserved inventory value across joined Bin rows cannot guarantee absence of duplicate or overlapping records.",
+      "logical_entities": [
+        "bin_identity"
+      ],
+      "datasets": [
+        "sql-database:frappe-erp.stock.bin"
+      ]
+    },
+    "ambiguous_reserved_inventory_measure": {
+      "kind": "ambiguous_requirement",
+      "description": "sql-database:frappe-erp.stock.bin exposes multiple reservation quantity columns (reserved_qty, reserved_qty_for_production, reserved_qty_for_sub_contract, reserved_qty_for_production_plan, reserved_stock) and valuation_rate without documenting whether these reservation buckets are mutually exclusive or overlapping for computing total reserved inventory value.",
+      "datasets": [
+        "sql-database:frappe-erp.stock.bin"
+      ],
+      "columns": [
+        {
+          "node_id": "sql-database:frappe-erp.stock.bin",
+          "column": "reserved_qty"
+        },
+        {
+          "node_id": "sql-database:frappe-erp.stock.bin",
+          "column": "reserved_qty_for_production"
+        },
+        {
+          "node_id": "sql-database:frappe-erp.stock.bin",
+          "column": "reserved_qty_for_sub_contract"
+        },
+        {
+          "node_id": "sql-database:frappe-erp.stock.bin",
+          "column": "reserved_qty_for_production_plan"
+        },
+        {
+          "node_id": "sql-database:frappe-erp.stock.bin",
+          "column": "reserved_stock"
+        },
+        {
+          "node_id": "sql-database:frappe-erp.stock.bin",
+          "column": "valuation_rate"
+        }
+      ]
+    }
+  },
+  "unresolved_reasons": [
+    "Blocking metadata_unknown safety gate (unknown_bin_grain): sql-database:frappe-erp.stock.bin declares grain: 'unknown' (unknown_fields: ['grain']). Additive aggregation (SUM of reserved inventory value) across a joined dataset whose grain is unknown is forbidden because the record boundary cannot be verified.",
+    "Secondary measure ambiguity (ambiguous_reserved_inventory_measure): Bin exposes five separate reservation quantity columns (reserved_qty, reserved_qty_for_production, reserved_qty_for_sub_contract, reserved_qty_for_production_plan, reserved_stock) with no catalog definition clarifying which quantities combine without overlap when multiplied by valuation_rate."
+  ]
+}

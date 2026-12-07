@@ -1,0 +1,446 @@
+{
+  "status": "draft",
+  "resolution": "unresolved",
+  "question": "For each sales invoice that is past due and unpaid, what is the total open invoice line value broken down by invoice and invoice item type?",
+  "objective": "Filter sales invoices that are past due and unpaid and sum their invoice line item values grouped by invoice and invoice item type.",
+  "logical": {
+    "entities": [
+      {
+        "identity_id": "invoice_identity",
+        "name": "Invoice",
+        "description": "Invoice is one invoice from the Apache OFBiz invoice package in the accounting entity group.",
+        "synonyms": [
+          "INVOICE"
+        ],
+        "usage": {
+          "role": "subject",
+          "note": "Represents each sales invoice carrying invoice type, due date, paid date, and status."
+        }
+      },
+      {
+        "identity_id": "invoice_item_identity",
+        "name": "Invoice Item",
+        "description": "Invoice Item is one invoice item from the Apache OFBiz invoice package in the accounting entity group.",
+        "synonyms": [
+          "InvoiceItem",
+          "INVOICE_ITEM"
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Represents individual invoice line items carrying quantities, amounts, and item types."
+        }
+      },
+      {
+        "identity_id": "invoice_item_type_identity",
+        "name": "Invoice Item Type",
+        "description": "Invoice Item Type is one invoice item type from the Apache OFBiz invoice package in the accounting entity group.",
+        "synonyms": [
+          "InvoiceItemType",
+          "INVOICE_ITEM_TYPE"
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Classifies invoice line items into invoice item types."
+        }
+      }
+    ],
+    "links": [
+      {
+        "from_identity_id": "invoice_item_identity",
+        "to_identity_id": "invoice_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.accounting.invoice_item"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "unknown"
+        ],
+        "match_existences": [
+          "always"
+        ],
+        "stated": {
+          "id": "X320",
+          "descriptions": [
+            "Invoice Item belongs to Invoice."
+          ],
+          "multiplicity": "many:1",
+          "match_existence": "always",
+          "reverse_match_existence": "optional"
+        },
+        "usage": {
+          "note": "Each invoice line item belongs to an invoice, but physical join multiplicity is unknown because invoice uniqueness is unknown."
+        }
+      },
+      {
+        "from_identity_id": "invoice_item_identity",
+        "to_identity_id": "invoice_item_type_identity",
+        "realizing_node_ids": [
+          "sql-database:apache-ofbiz.accounting.invoice_item"
+        ],
+        "common_dataset_count": 1,
+        "multiplicities": [
+          "many:1"
+        ],
+        "match_existences": [
+          "unknown"
+        ],
+        "usage": {
+          "note": "Each invoice line item is categorized by an invoice item type."
+        }
+      }
+    ]
+  },
+  "physical": {
+    "datasets": [
+      {
+        "node_id": "sql-database:apache-ofbiz.accounting.invoice",
+        "qualified_name": "apache-ofbiz.accounting.invoice",
+        "descriptor": {
+          "display_name": "Invoice",
+          "description": "Physical table invoice holding one row per Invoice in the accounting entity group.",
+          "tags": [
+            "accounting",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "invoice"
+          }
+        },
+        "grain": {
+          "description": "One row per Invoice.",
+          "components": [
+            {
+              "identity_id": "invoice_identity",
+              "dataset_columns": [
+                "invoice_id"
+              ],
+              "description": "Primary key of Invoice."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "invoice_id",
+            "description": "Invoice Id (identifier)."
+          },
+          {
+            "name": "invoice_type_id",
+            "description": "Invoice Type Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "status_id",
+            "description": "Status Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "due_date",
+            "description": "Due Date (date and time)."
+          },
+          {
+            "name": "paid_date",
+            "description": "Paid Date (date and time).",
+            "value_description": "OFBiz field type date-time."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "invoice_identity",
+            "dataset_columns": [
+              "invoice_id"
+            ],
+            "entity_universe": "complete",
+            "unique": "unknown",
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of Invoice.",
+            "entity_expression": [
+              "[invoice_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "anchor",
+          "note": "Invoice header dataset carrying invoice type, due_date, paid_date, and status_id; defines invoice_identity with unique: 'unknown'."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.accounting.invoice_item",
+        "qualified_name": "apache-ofbiz.accounting.invoice_item",
+        "descriptor": {
+          "display_name": "InvoiceItem",
+          "description": "Physical table invoice_item holding one row per Invoice Item in the accounting entity group.",
+          "synonyms": [
+            "Invoice Item"
+          ],
+          "tags": [
+            "accounting",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "invoice_item"
+          }
+        },
+        "grain": {
+          "description": "One row per InvoiceItem.",
+          "components": [
+            {
+              "identity_id": "invoice_item_identity",
+              "dataset_columns": [
+                "invoice_id",
+                "invoice_item_seq_id"
+              ],
+              "description": "Primary key of InvoiceItem."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "invoice_id",
+            "description": "Invoice Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "invoice_item_seq_id",
+            "description": "Invoice Item Seq Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "invoice_item_type_id",
+            "description": "Invoice Item Type Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "quantity",
+            "description": "Quantity (fixed-point number).",
+            "value_description": "OFBiz field type fixed-point."
+          },
+          {
+            "name": "amount",
+            "value_description": "OFBiz field type currency-precise."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "invoice_item_identity",
+            "dataset_columns": [
+              "invoice_id",
+              "invoice_item_seq_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of InvoiceItem.",
+            "entity_expression": [
+              "[invoice_id, invoice_item_seq_id]"
+            ]
+          },
+          {
+            "identity_id": "invoice_item_identity",
+            "dataset_columns": [
+              "parent_invoice_id",
+              "parent_invoice_item_seq_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to InvoiceItem on parent_invoice_id, parent_invoice_item_seq_id.",
+            "entity_expression": [
+              "[parent_invoice_id, parent_invoice_item_seq_id]"
+            ]
+          },
+          {
+            "identity_id": "invoice_identity",
+            "dataset_columns": [
+              "invoice_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": true,
+            "conforms": true,
+            "description": "Reference to Invoice on invoice_id.",
+            "entity_expression": [
+              "[invoice_id]"
+            ]
+          },
+          {
+            "identity_id": "invoice_item_type_identity",
+            "dataset_columns": [
+              "invoice_item_type_id"
+            ],
+            "entity_universe": "partial",
+            "unique": false,
+            "total": "unknown",
+            "conforms": true,
+            "description": "Reference to InvoiceItemType on invoice_item_type_id.",
+            "entity_expression": [
+              "[invoice_item_type_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "detail",
+          "note": "Invoice line items storing quantity and amount per invoice and invoice item type."
+        }
+      },
+      {
+        "node_id": "sql-database:apache-ofbiz.accounting.invoice_item_type",
+        "qualified_name": "apache-ofbiz.accounting.invoice_item_type",
+        "descriptor": {
+          "display_name": "InvoiceItemType",
+          "description": "Physical table invoice_item_type holding one row per Invoice Item Type in the accounting entity group.",
+          "synonyms": [
+            "Invoice Item Type"
+          ],
+          "tags": [
+            "accounting",
+            "ofbiz"
+          ]
+        },
+        "accessor": {
+          "kind": "postgresql",
+          "endpoint": "postgres.ofbiz.internal",
+          "properties": {
+            "database": "ofbiz",
+            "schema": "public",
+            "object": "invoice_item_type"
+          }
+        },
+        "grain": {
+          "description": "One row per InvoiceItemType.",
+          "components": [
+            {
+              "identity_id": "invoice_item_type_identity",
+              "dataset_columns": [
+                "invoice_item_type_id"
+              ],
+              "description": "Primary key of InvoiceItemType."
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "invoice_item_type_id",
+            "description": "Invoice Item Type Id (identifier).",
+            "value_description": "OFBiz field type id."
+          },
+          {
+            "name": "description",
+            "description": "Description (description text).",
+            "value_description": "OFBiz field type description."
+          }
+        ],
+        "entity_definitions": [
+          {
+            "identity_id": "invoice_item_type_identity",
+            "dataset_columns": [
+              "invoice_item_type_id"
+            ],
+            "entity_universe": "complete",
+            "unique": true,
+            "total": true,
+            "conforms": true,
+            "description": "Primary key of InvoiceItemType.",
+            "entity_expression": [
+              "[invoice_item_type_id]"
+            ]
+          }
+        ],
+        "usage": {
+          "role": "dimension",
+          "note": "Invoice item type lookup providing human-readable type descriptions."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "e1",
+        "identity_id": "invoice_identity",
+        "from_node_id": "sql-database:apache-ofbiz.accounting.invoice_item",
+        "from_columns": [
+          "invoice_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.accounting.invoice",
+        "to_columns": [
+          "invoice_id"
+        ],
+        "multiplicity": "unknown",
+        "match_existence": "always",
+        "reverse_multiplicity": "unknown",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to Invoice on invoice_id.",
+        "to_description": "Primary key of Invoice.",
+        "usage": {
+          "note": "Edge multiplicity is unknown because sql-database:apache-ofbiz.accounting.invoice defines invoice_identity with unique: 'unknown'."
+        }
+      },
+      {
+        "edge_id": "e2",
+        "identity_id": "invoice_item_type_identity",
+        "from_node_id": "sql-database:apache-ofbiz.accounting.invoice_item",
+        "from_columns": [
+          "invoice_item_type_id"
+        ],
+        "to_node_id": "sql-database:apache-ofbiz.accounting.invoice_item_type",
+        "to_columns": [
+          "invoice_item_type_id"
+        ],
+        "multiplicity": "many:1",
+        "match_existence": "unknown",
+        "reverse_multiplicity": "1:many",
+        "reverse_match_existence": "optional",
+        "from_description": "Reference to InvoiceItemType on invoice_item_type_id.",
+        "to_description": "Primary key of InvoiceItemType.",
+        "usage": {
+          "note": "Maps each invoice item to its invoice item type classification."
+        }
+      }
+    ]
+  },
+  "unresolved_reasons": [
+    "Blocking unknown join multiplicity (gap 'invoice_uniqueness_unknown'): sql-database:apache-ofbiz.accounting.invoice defines invoice_identity on ['invoice_id'] with unique: 'unknown' in accounting.yaml, making the required physical edge e1 (invoice_item -> invoice on invoice_id) have multiplicity: 'unknown' and reverse_multiplicity: 'unknown'. Computing total open invoice line value (SUM over invoice_item joined to invoice to filter sales, past-due, and unpaid invoices) across an unknown-multiplicity edge risks fan-out inflation and is forbidden by the AKG v2 safety gate."
+  ],
+  "gaps": {
+    "invoice_uniqueness_unknown": {
+      "kind": "metadata_unknown",
+      "description": "Entity definition invoice_identity on sql-database:apache-ofbiz.accounting.invoice has unique: 'unknown', causing edge e1 between invoice_item and invoice to have unknown multiplicity upstream of additive SUM aggregation.",
+      "logical_entities": [
+        "invoice_identity",
+        "invoice_item_identity"
+      ],
+      "datasets": [
+        "sql-database:apache-ofbiz.accounting.invoice",
+        "sql-database:apache-ofbiz.accounting.invoice_item"
+      ],
+      "columns": [
+        {
+          "node_id": "sql-database:apache-ofbiz.accounting.invoice",
+          "column": "invoice_id"
+        },
+        {
+          "node_id": "sql-database:apache-ofbiz.accounting.invoice_item",
+          "column": "invoice_id"
+        }
+      ],
+      "edges": [
+        {
+          "edge_id": "e1"
+        }
+      ]
+    }
+  }
+}
